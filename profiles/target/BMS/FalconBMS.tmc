@@ -1,0 +1,563 @@
+include "target.tmh"
+include "usb_keyboard.ttm"
+include "FalconBMS.ttm"
+
+int FlashLED = 0;
+int FlashActPower = 0;
+int LedSnapshotValid = 0;
+int LedSnapshot[11];
+int SpeedBrakeGeneration = 0;
+int SpeedBrakeOutput = 0;
+
+int SetLED(alias dev, int led_index, int value)
+{
+    int i;
+    int already_flashing;
+
+    if (value == 2)
+    {
+        already_flashing = FlashLED | FlashActPower;
+        if (led_index == LED_RWR_SEARCH) FlashLED = 1;
+        if (led_index == LED_RWR_A_POWER) FlashActPower = 1;
+        if (!already_flashing & (FlashLED | FlashActPower)) StartLEDFlashLoop();
+    }
+    else
+    {
+        if (led_index == LED_RWR_SEARCH) FlashLED = 0;
+        if (led_index == LED_RWR_A_POWER) FlashActPower = 0;
+
+        // turn led on or off
+
+        // LEDV commands need to be sent multiple times to be certain they are executed on the device
+        i = 0; while (i<3)
+        {
+            ActKey(PULSE+KEYON+LEDV( &dev, led_index, value ));
+            i = i+1;
+        }
+    }
+}
+
+int ResetLEDs()
+{
+    LedSnapshotValid = 0;
+    SetLED(&ViperTQS, LED_GEAR_NOSE,         LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_GEAR_LEFT,         LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_GEAR_RIGHT,        LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_GEAR_WARNING,      LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_RWR_SEARCH,        LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_RWR_A_POWER,       LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_RWR_LOW_ALT_GREEN, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_RWR_LOW_ALT_RED,   LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_RWR_SYSTEM_POWER,  LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_LEFT_1, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_LEFT_2, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_LEFT_3, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_LEFT_4, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_LEFT_5, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_RIGHT_1, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_RIGHT_2, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_RIGHT_3, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_RIGHT_4, LED_STATE_OFF);
+    SetLED(&ViperTQS, LED_USER_RIGHT_5, LED_STATE_OFF);
+}
+
+int SetLEDStatus
+(
+    byte gear_nose_status,
+    byte gear_left_status,
+    byte gear_right_status,
+    byte gear_warning_status,
+    byte rwr_search_status,
+    byte rwr_activity_status,
+    byte rwr_a_power_status,
+    byte rwr_alt_low_status,
+    byte rwr_alt_status,
+    byte rwr_system_power_status,
+    byte speed_brake_position
+)
+{
+    SetLED(&ViperTQS, LED_GEAR_NOSE,         gear_nose_status);
+    SetLED(&ViperTQS, LED_GEAR_LEFT,         gear_left_status);
+    SetLED(&ViperTQS, LED_GEAR_RIGHT,        gear_right_status);
+    SetLED(&ViperTQS, LED_GEAR_WARNING,      gear_warning_status);
+
+    SetLED(&ViperTQS, LED_RWR_SEARCH,        rwr_search_status);
+    // Match DCS: steady ACT/PWR for power, flashing for activity.
+    if (rwr_activity_status) SetLED(&ViperTQS, LED_RWR_A_POWER, 2);
+    else SetLED(&ViperTQS, LED_RWR_A_POWER, rwr_a_power_status);
+
+    if (rwr_alt_low_status == 1) {
+        SetLED(&ViperTQS, LED_RWR_LOW_ALT_GREEN, LED_STATE_OFF);
+        SetLED(&ViperTQS, LED_RWR_LOW_ALT_RED,   rwr_alt_low_status);
+    } else {
+        SetLED(&ViperTQS, LED_RWR_LOW_ALT_RED,   LED_STATE_OFF);
+        SetLED(&ViperTQS, LED_RWR_LOW_ALT_GREEN, rwr_alt_status);
+    }
+
+    SetLED(&ViperTQS, LED_RWR_SYSTEM_POWER,  rwr_system_power_status);
+
+    // Speed brake position indication
+    SetLED(&ViperTQS, LED_USER_LEFT_1, (speed_brake_position >= 1));
+    SetLED(&ViperTQS, LED_USER_RIGHT_1, (speed_brake_position >= 1));
+    SetLED(&ViperTQS, LED_USER_LEFT_2, (speed_brake_position >= 2));
+    SetLED(&ViperTQS, LED_USER_RIGHT_2, (speed_brake_position >= 2));
+    SetLED(&ViperTQS, LED_USER_LEFT_3, (speed_brake_position >= 3));
+    SetLED(&ViperTQS, LED_USER_RIGHT_3, (speed_brake_position >= 3));
+    SetLED(&ViperTQS, LED_USER_LEFT_4, (speed_brake_position >= 4));
+    SetLED(&ViperTQS, LED_USER_RIGHT_4, (speed_brake_position >= 4));
+    SetLED(&ViperTQS, LED_USER_LEFT_5, (speed_brake_position >= 5));
+    SetLED(&ViperTQS, LED_USER_RIGHT_5, (speed_brake_position >= 5));
+}
+
+define FLASH_INTERVAL 250
+
+int RwrSearchLEDNextState;
+
+int HandleFlashCycle(int cycle_num)
+{
+    int i;
+
+    if (FlashLED | FlashActPower)
+    {
+        // LEDV commands need to be sent multiple times to be certain they are executed on the device
+        i = 0; while (i<3)
+        {
+            if (FlashLED) ActKey(PULSE+KEYON+LEDV(&ViperTQS, LED_RWR_SEARCH, RwrSearchLEDNextState));
+            if (FlashActPower) ActKey(PULSE+KEYON+LEDV(&ViperTQS, LED_RWR_A_POWER, RwrSearchLEDNextState));
+            i = i+1;
+        }
+
+        // set next state of flashing led
+        if (RwrSearchLEDNextState == LED_STATE_ON) {
+            RwrSearchLEDNextState = LED_STATE_OFF;
+        } else {
+            RwrSearchLEDNextState = LED_STATE_ON;
+        }
+
+        // NEXT CYCLE LOOP
+        DeferCall(FLASH_INTERVAL, &HandleFlashCycle, cycle_num + 1);
+    }
+}
+
+int StartLEDFlashLoop()
+{
+    // FIRST CALL .. ON SOME EVENT
+    RwrSearchLEDNextState = LED_STATE_OFF;
+    HandleFlashCycle(0);
+}
+
+
+int TCPCallback(int buf, int size)
+{
+    int i;
+
+    char packet;
+    Map(&packet, buf); Dim(&packet, size);
+
+    // The receive buffer belongs to TARGET; do not write a terminator beyond it.
+    printf("BMS telemetry: %d bytes received\xa", size);
+
+    if (size == 0) {
+        return 0;
+    }
+
+    if (packet[0] == 'q') {
+        // simulation exit
+        ResetLEDs();
+    }
+    else if (packet[0] == 'r') {
+        ResetLEDs();
+    } else if (packet[0] == 'm') {
+        // read the aircraft type
+
+        // TODO for future expansion of other aircraft and throttle controllers
+    }
+    else if (packet[0] == 'u' & size >= 12) // legacy BMS2Target: 11 fixed-width fields
+    {
+        i = 0; while (i < 11) {
+            if (packet[i+1] < '0' | packet[i+1] > '5') return 0;
+            i = i + 1;
+        }
+        i = 0; while (i < 11) {
+            LedSnapshot[i] = packet[i+1] - '0';
+            i = i + 1;
+        }
+        LedSnapshotValid = 1;
+        ApplyLedSnapshot();
+    }
+}
+
+int ApplyLedSnapshot()
+{
+    if (LedSnapshotValid) SetLEDStatus(
+        LedSnapshot[0], LedSnapshot[1], LedSnapshot[2], LedSnapshot[3],
+        LedSnapshot[4], LedSnapshot[5], LedSnapshot[6], LedSnapshot[7],
+        LedSnapshot[8], LedSnapshot[9], LedSnapshot[10]);
+}
+
+int RefreshLedSnapshot(int unused)
+{
+    // BMS2Target sends changes only. Retry the last state if USB missed a write.
+    // Reset/quit invalidates it so the periodic task cannot relight old lamps.
+    ApplyLedSnapshot();
+    DeferCall(1000, &RefreshLedSnapshot, 0);
+}
+
+int InitLeftMFD()
+{
+    //
+    // Left MFD
+    //
+
+    MapKey(&LMFD, OSB01, LMFD_OSB01, ALL_LAYERS);
+    MapKey(&LMFD, OSB02, LMFD_OSB02, ALL_LAYERS);
+    MapKey(&LMFD, OSB03, LMFD_OSB03, ALL_LAYERS);
+    MapKey(&LMFD, OSB04, LMFD_OSB04, ALL_LAYERS);
+    MapKey(&LMFD, OSB05, LMFD_OSB05, ALL_LAYERS);
+    MapKey(&LMFD, OSB06, LMFD_OSB06, ALL_LAYERS);
+    MapKey(&LMFD, OSB07, LMFD_OSB07, ALL_LAYERS);
+    MapKey(&LMFD, OSB08, LMFD_OSB08, ALL_LAYERS);
+    MapKey(&LMFD, OSB09, LMFD_OSB09, ALL_LAYERS);
+    MapKey(&LMFD, OSB10, LMFD_OSB10, ALL_LAYERS);
+    MapKey(&LMFD, OSB11, LMFD_OSB11, ALL_LAYERS);
+    MapKey(&LMFD, OSB12, LMFD_OSB12, ALL_LAYERS);
+    MapKey(&LMFD, OSB13, LMFD_OSB13, ALL_LAYERS);
+    MapKey(&LMFD, OSB14, LMFD_OSB14, ALL_LAYERS);
+    MapKey(&LMFD, OSB15, LMFD_OSB15, ALL_LAYERS);
+    MapKey(&LMFD, OSB16, LMFD_OSB16, ALL_LAYERS);
+    MapKey(&LMFD, OSB17, LMFD_OSB17, ALL_LAYERS);
+    MapKey(&LMFD, OSB18, LMFD_OSB18, ALL_LAYERS);
+    MapKey(&LMFD, OSB19, LMFD_OSB19, ALL_LAYERS);
+    MapKey(&LMFD, OSB20, LMFD_OSB20, ALL_LAYERS);
+    MapKey(&LMFD, BRTU, LMFD_BRT_INC, ALL_LAYERS);
+    MapKey(&LMFD, BRTD, LMFD_BRT_DEC, ALL_LAYERS);
+    MapKey(&LMFD, GAINU, LMFD_GAIN_INC, ALL_LAYERS);
+    MapKey(&LMFD, GAIND, LMFD_GAIN_DEC, ALL_LAYERS);
+
+    // Unused buttons.
+    // MapKey(&LMFD, SYMU, LMFD_SYM_INC, ALL_LAYERS);
+    // MapKey(&LMFD, SYMD, LMFD_SYM_DEC, ALL_LAYERS);
+    // MapKey(&LMFD, CONU, LMFD_CON_INC, ALL_LAYERS);
+    // MapKey(&LMFD, COND, LMFD_CON_DEC, ALL_LAYERS);
+
+    return 0;
+}
+
+int InitRightMFD()
+{
+    //
+    // Right MFD
+    //
+
+    MapKey(&RMFD, OSB01, RMFD_OSB01, ALL_LAYERS);
+    MapKey(&RMFD, OSB02, RMFD_OSB02, ALL_LAYERS);
+    MapKey(&RMFD, OSB03, RMFD_OSB03, ALL_LAYERS);
+    MapKey(&RMFD, OSB04, RMFD_OSB04, ALL_LAYERS);
+    MapKey(&RMFD, OSB05, RMFD_OSB05, ALL_LAYERS);
+    MapKey(&RMFD, OSB06, RMFD_OSB06, ALL_LAYERS);
+    MapKey(&RMFD, OSB07, RMFD_OSB07, ALL_LAYERS);
+    MapKey(&RMFD, OSB08, RMFD_OSB08, ALL_LAYERS);
+    MapKey(&RMFD, OSB09, RMFD_OSB09, ALL_LAYERS);
+    MapKey(&RMFD, OSB10, RMFD_OSB10, ALL_LAYERS);
+    MapKey(&RMFD, OSB11, RMFD_OSB11, ALL_LAYERS);
+    MapKey(&RMFD, OSB12, RMFD_OSB12, ALL_LAYERS);
+    MapKey(&RMFD, OSB13, RMFD_OSB13, ALL_LAYERS);
+    MapKey(&RMFD, OSB14, RMFD_OSB14, ALL_LAYERS);
+    MapKey(&RMFD, OSB15, RMFD_OSB15, ALL_LAYERS);
+    MapKey(&RMFD, OSB16, RMFD_OSB16, ALL_LAYERS);
+    MapKey(&RMFD, OSB17, RMFD_OSB17, ALL_LAYERS);
+    MapKey(&RMFD, OSB18, RMFD_OSB18, ALL_LAYERS);
+    MapKey(&RMFD, OSB19, RMFD_OSB19, ALL_LAYERS);
+    MapKey(&RMFD, OSB20, RMFD_OSB20, ALL_LAYERS);
+    MapKey(&RMFD, BRTU, RMFD_BRT_INC, ALL_LAYERS);
+    MapKey(&RMFD, BRTD, RMFD_BRT_DEC, ALL_LAYERS);
+
+    // Unused buttons.
+    // MapKey(&RMFD, GAINU, RMFD_GAIN_INC, ALL_LAYERS);
+    // MapKey(&RMFD, GAIND, RMFD_GAIN_DEC, ALL_LAYERS);
+    // MapKey(&RMFD, SYMU, RMFD_SYM_INC, ALL_LAYERS);
+    // MapKey(&RMFD, SYMD, RMFD_SYM_DEC, ALL_LAYERS);
+    // MapKey(&RMFD, CONU, RMFD_CON_INC, ALL_LAYERS);
+    // MapKey(&RMFD, COND, RMFD_CON_DEC, ALL_LAYERS);
+
+    return 0;
+}
+
+int InitViperTQS()
+{
+    //
+    // Viper TQS
+    //
+
+    MapAxis(&ViperTQS, VQ1_AXIS, DX_XROT_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VQ1_AXIS, 0, 0, 0, 0, 0);
+
+    MapAxis(&ViperTQS, VQ2_AXIS, DX_YROT_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VQ2_AXIS, 0, 0, 0, 0, 0);
+
+    MapAxis(&ViperTQS, VQ3_AXIS, DX_Z_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VQ3_AXIS, 0, 0, 0, 0, 0);
+
+    MapAxis(&ViperTQS, VQ4_AXIS, DX_ZROT_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VQ4_AXIS, 0, 0, 0, 0, 0);
+
+    //MapAxis(&ViperTQS, VQ5_AXIS, DX_Z_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    MapAxis(&ViperTQS, VQ5_AXIS, DX_THROTTLE_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VQ5_AXIS, 0, 0, 0, 0, 0);
+
+    MapAxis(&ViperTQS, VB1_AXIS, DX_SLIDER_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&ViperTQS, VB1_AXIS, 0, 0, 0, 0, 0);
+
+    //MapKey(&ViperTQS, TQS_EMERG_JETTISON, EMERG_JETTISON, ALL_LAYERS);
+    //MapKey(&ViperTQS, TQS_GEAR_UP, GEAR_UP, ALL_LAYERS);
+    //MapKey(&ViperTQS, TQS_GEAR_DOWN, GEAR_DOWN, ALL_LAYERS);
+
+    // Curves for JOYY (pitch)
+    // Set a desensitized scale for Precision gains
+    // Normal: SetSCurve(&ViperTQS, JOYY, 0, 1, 0, 0, 0);
+    // Precision: SetSCurve(&ViperTQS, JOYY, 0, 1, 0, 0, -4);
+    // Scale: 0 = 100%, -1 = 70.92%, -2 = 50.30% -3 = 35.67%, -4 = 25.30%, -5 = 17.94%
+
+    // Use ANT ELEV Button to toggle scales for JOYY Precision (/AAR Gains/Landing Gains/Normal Flight)
+    // Sets the Left MFD LED#2 (the top right LED Light) ON when AAR Gains are active,
+    // Sets the Right MFD LED#1 (The top left LED) ON when Landing Gains are active, and Turns OFF Left MFD LED#2
+    // Both LEDs OFF when Normal Flight Gains (Full Scale) are active
+    MapKey(
+        &ViperTQS,
+        Q_BTN11,
+        SEQ(
+            CHAIN(
+                EXEC("SetSCurve(&ViperTQS, JOYY, 0, 1, 0, 0, -2);"),
+                LED(&LMFD, LED_ONOFF, LED_CURRENT+LED2)
+            ),
+            CHAIN(
+                EXEC("SetSCurve(&ViperTQS, JOYY, 0, 1, 0, 0, -1);"),
+                LED(&LMFD, LED_ONOFF, LED_CURRENT-LED2),
+                LED(&RMFD, LED_ONOFF, LED_CURRENT+LED1)
+            ),
+                CHAIN(
+                EXEC("SetSCurve(&ViperTQS, JOYY, 0, 1, 0, -2, 0);"),
+                LED(&RMFD, LED_ONOFF, LED_CURRENT-LED1)
+            )
+        )
+    );
+
+    // BMS F-16: explicit held DirectInput commands, independent of paddle/DF layer.
+    // Both active positions extend; neutral retracts. DX65/66 are reserved in
+    // the Combined controller's launcher profile, beyond the stock TQS/MFD map.
+    // EventHandle owns these three contacts as one switch. Independent MapKey
+    // mappings can briefly assert both directions as the contacts change.
+    MapKey(&ViperTQS, TQS_SPEED_BRAKE_TOGGLE, 0, ALL_LAYERS);
+    MapKey(&ViperTQS, TQS_SPEED_BRAKE_OPEN, 0, ALL_LAYERS);
+    MapKey(&ViperTQS, Q_BTN21, 0, ALL_LAYERS);
+
+    // Hold the throttle paddle to turn both F-16 kneeboards together.
+    // Ordinary hat presses keep their BMS radio and stick-pinky bindings.
+    MapKeyIO(&ViperTQS, TQS_COMMS_UP,   CHAIN(DX67, DX68), DX2);
+    MapKeyIO(&ViperTQS, TQS_COMMS_DOWN, CHAIN(DX69, DX70), DX4);
+
+    // Left OSB 9 is CZ on the A-G FCR page. Plain cursor press sends DX12.
+    MapKeyIO(&ViperTQS, TQS_CURSOR_ENABLE, LMFD_OSB09, DX12);
+
+    MapKeyIO(
+        &ViperTQS,
+        TQS_UNCAGE,
+        CYCLE_AA_AG_NAV,
+        UNCAGE
+    );
+
+    // Plain speed wheel: forward selects the next A-G weapon, back opens MARK.
+    MapKeyIO(
+        &ViperTQS,
+        TQS_SPD_WHEEL_FORWARD,
+        TRACKIR_CENTER,
+        NEXT_AG_WEAPON
+    );
+    
+    MapKeyIO(
+        &ViperTQS,
+        TQS_SPD_WHEEL_BACKWARD,
+        TRACKIR_FREEZE,
+        DED_MARK
+    );
+
+    //MapKey(&Joystick, STICK_TRIGGER_2,
+    //    EXEC(
+     //     "ActKey(KEYON+L_ALT+USB_SLASH);"   // Key press
+    //      "while(Joystick[STICK_TRIGGER_2]) { DeferCall(10); }"
+    //      "ActKey(KEYOFF+L_ALT+USB_SLASH);"  // Key release
+    //  )
+    //);
+
+    return 0;
+}
+
+int InitJoystick()
+{
+    //
+    // Joystick
+    //
+
+    MapAxis(&Joystick, JOYY, DX_Y_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&Joystick, JOYY, 0, 0, 0, 0, 0);
+
+    MapAxis(&Joystick, JOYX, DX_X_AXIS, AXIS_NORMAL, MAP_ABSOLUTE);
+    SetSCurve(&Joystick, JOYX, 0, 0, 0, 0, 0);
+
+    //MapKey(&Joystick, STICK_PICKLE, F4BMS_PICKLE, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_PADDLE, F4BMS_PADDLE, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_PINKY, F4BMS_PINKY, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TRIGGER_1, F4BMS_TRIGGER_1, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TRIGGER_2, PULSE+F4BMS_TRIGGER_2, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TRIGGER_2, F4BMS_TRIGGER_2, ALL_LAYERS);
+    //MapKeyR(&Joystick, STICK_TRIGGER_2, UP+F4BMS_TRIGGER_2);
+
+    //MapKey(&Joystick, STICK_TRIGGER_2,
+    //    EXEC(
+     //     "ActKey(KEYON+L_ALT+USB_SLASH);"   // Key press
+    //      "while(Joystick[STICK_TRIGGER_2]) { DeferCall(10); }"
+    //      "ActKey(KEYOFF+L_ALT+USB_SLASH);"  // Key release
+    //  )
+    //);
+
+    //MapKey(&Joystick, STICK_MASTER_MODE, F4BMS_MASTER_MODE, ALL_LAYERS);
+
+    //MapKey(&Joystick, STICK_TMS_UP, F4BMS_TMS_UP, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TMS_DOWN, F4BMS_TMS_DOWN, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TMS_LEFT, F4BMS_TMS_LEFT, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_TMS_RIGHT, F4BMS_TMS_RIGHT, ALL_LAYERS);
+
+    //MapKey(&Joystick, STICK_CMS_UP, F4BMS_CMS_UP, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_CMS_DOWN, F4BMS_CMS_DOWN, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_CMS_LEFT, F4BMS_CMS_LEFT, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_CMS_RIGHT, F4BMS_CMS_RIGHT, ALL_LAYERS);
+
+    //MapKey(&Joystick, STICK_DMS_UP, F4BMS_DMS_UP, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_DMS_DOWN, F4BMS_DMS_DOWN, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_DMS_LEFT, F4BMS_DMS_LEFT, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_DMS_RIGHT, F4BMS_DMS_RIGHT, ALL_LAYERS);
+
+    //MapKey(&Joystick, STICK_HAT_UP, F4BMS_HAT_UP, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_HAT_DOWN, F4BMS_HAT_DOWN, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_HAT_LEFT, F4BMS_HAT_LEFT, ALL_LAYERS);
+    //MapKey(&Joystick, STICK_HAT_RIGHT, F4BMS_HAT_RIGHT, ALL_LAYERS);
+
+    return 0;
+}
+
+int InitLEDs()
+{
+    ActKey(PULSE+KEYON+LED(&LMFD, LED_ONOFF, LED_CURRENT-LED2)); //set Left MFD LED 2 OFF
+    ActKey(PULSE+KEYON+LED(&RMFD, LED_ONOFF, LED_CURRENT-LED1)); //set RMFD LED 1 OFF
+}
+
+int main()
+{
+    //
+    // Exclude unused devices.
+    //
+
+    Configure(&HCougar, MODE_EXCLUDED);
+    Configure(&JoystickF18, MODE_EXCLUDED);
+    Configure(&Throttle, MODE_EXCLUDED);
+    Configure(&A320Pilot, MODE_EXCLUDED);
+    Configure(&A320Copilot, MODE_EXCLUDED);
+    Configure(&TCAQuadrant12, MODE_EXCLUDED);
+    Configure(&TCAQuadrant34, MODE_EXCLUDED);
+    Configure(&TCAYokeBoeing, MODE_EXCLUDED);
+    Configure(&TCAQBoeing12, MODE_EXCLUDED);
+    Configure(&TCAQBoeing34, MODE_EXCLUDED);
+    Configure(&TCASidestickXPilot, MODE_EXCLUDED);
+    Configure(&TCASidestickXCopilot, MODE_EXCLUDED);
+    Configure(&T16000, MODE_EXCLUDED);
+    Configure(&T16000L, MODE_EXCLUDED);
+    Configure(&TFRPRudder, MODE_EXCLUDED);
+    Configure(&TWCSThrottle, MODE_EXCLUDED);
+    Configure(&TFRPHARudder, MODE_EXCLUDED);
+    Configure(&ViperBBox, MODE_EXCLUDED);
+
+    //
+    // Enable stick, TQS, and MFDs.
+    //
+
+    // Configure(&Joystick, MODE_KEEPENABLED);
+    // Configure(&ViperTQS, MODE_KEEPENABLED);
+    // Configure(&LMFD, MODE_KEEPENABLED);
+    // Configure(&RMFD, MODE_KEEPENABLED);
+
+    Configure(&Joystick, MODE_EXCLUDED);
+    //Configure(&ViperTQS, MODE_KEEPENABLED);
+    //Configure(&LMFD, MODE_EXCLUDED);
+    //Configure(&RMFD, MODE_EXCLUDED);
+
+    if (Init(&EventHandle)) {
+        return 1;
+    }
+
+    //
+    // TCP callback for Falcon BMS.
+    //
+
+    RegisterGameCallback(2323, &TCPCallback);
+
+    SetKBRate(32, 50);
+    SetKBLayout(KB_ENG);
+    //SetShiftButton(0, 0, 0, 0, 0, 0);
+    //SetShiftButton(&Joystick, S3, &ViperTQS, TQS_PADDLE, IOTOGGLE);
+    //int SetShiftButton(int devI=0, int indexI=0, int devUMD=0, int indexU=0, int indexD=0, int flag=0)
+    SetShiftButton(&ViperTQS, TQS_PADDLE, &ViperTQS, Q_BTN7, Q_BTN8, UDTOGGLE);
+
+    InitLeftMFD();
+    InitRightMFD();
+    InitViperTQS();
+    //InitJoystick();
+
+    ResetLEDs();
+    InitLEDs();
+    DeferCall(500, &SyncSpeedBrake, 0);
+    DeferCall(1000, &RefreshLedSnapshot, 0);
+
+}
+
+// Synchronize a switch already held when TARGET starts (especially neutral).
+int SyncSpeedBrake(int unused)
+{
+    SpeedBrakeGeneration = SpeedBrakeGeneration + 1;
+    DeferCall(35, &PrepareSpeedBrake, SpeedBrakeGeneration);
+}
+
+int PrepareSpeedBrake(int generation)
+{
+    if (generation != SpeedBrakeGeneration) return 0;
+    int desired = 66;
+    if (ViperTQS[TQS_SPEED_BRAKE_TOGGLE] | ViperTQS[TQS_SPEED_BRAKE_OPEN]) desired = 65;
+    if (SpeedBrakeOutput == desired) return 0;
+    ActKey(DX65);
+    ActKey(DX66);
+    SpeedBrakeOutput = 0;
+    // Leave a release interval for the simulator before asserting the new side.
+    DeferCall(40, &CommitSpeedBrake, generation);
+}
+
+int CommitSpeedBrake(int generation)
+{
+    if (generation != SpeedBrakeGeneration) return 0;
+    if (ViperTQS[TQS_SPEED_BRAKE_TOGGLE] | ViperTQS[TQS_SPEED_BRAKE_OPEN]) {
+        ActKey(KEYON+DX65);
+        SpeedBrakeOutput = 65;
+    } else {
+        ActKey(KEYON+DX66);
+        SpeedBrakeOutput = 66;
+    }
+}
+
+int EventHandle(int type, alias o, int x)
+{
+    if (&o == &ViperTQS & (x == TQS_SPEED_BRAKE_TOGGLE | x == TQS_SPEED_BRAKE_OPEN | x == Q_BTN21)) {
+        SyncSpeedBrake(0);
+        return 0;
+    }
+    DefaultMapping(&o, x);
+}
+
+// vim:set ts=8 sw=4 sts=4 tw=80 expandtab syntax=c                            :

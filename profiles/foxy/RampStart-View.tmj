@@ -1,0 +1,7 @@
+Rem RampStart Cougar head-tracking hat. Select this joystick file in Foxy.
+USE MDEF RampStart-View.tmm
+
+BTN H4U View_Pause
+BTN H4D View_Center
+BTN H4L View_Pause
+BTN H4R View_Center

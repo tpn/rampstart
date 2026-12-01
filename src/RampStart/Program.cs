@@ -36,6 +36,11 @@ namespace RampStart
                 var image = new BitmapImage(new Uri($"pack://application:,,,/Art/{name}.png"));
                 if (image.PixelWidth < 1) throw new InvalidDataException("Unreadable artwork: " + name);
             }
+            foreach (var sim in new[] { "BMS", "DCS", "WarThunder" })
+                for (int bank = 1; bank <= 3; bank++)
+                    using (var input = typeof(Program).Assembly.GetManifestResourceStream("RampStart.G13." + sim + ".xml"))
+                        if (input == null || G13Window.Parse(input, bank).Count != 29)
+                            throw new InvalidDataException("Incomplete G13 layout: " + sim + " M" + bank);
             var temporary = Path.Combine(Path.GetTempPath(), "RampStart-self-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temporary);
             try

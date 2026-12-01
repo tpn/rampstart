@@ -1,0 +1,4 @@
+// War Thunder: LEDs only. Native inputs remain untouched.
+// Keep these hooks for the shared receiver/watchdog cleanup interface.
+int coordinator_reset() { return 0; }
+int coordinator_button(int button, int pressed) { return 0; }

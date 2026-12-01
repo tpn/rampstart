@@ -4,21 +4,27 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Description>A Windows flight sim launcher you can adapt to your own cockpit.</Description>
     <ApplicationIcon>..\..\assets\RampStart.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Windows.Forms" />
     <Resource Include="..\..\assets\RampStart.ico" Link="Art\RampStart.ico" />
     <Resource Include="..\..\assets\artwork\bms.png" Link="Art\bms.png" />
     <Resource Include="..\..\assets\artwork\dcs.png" Link="Art\dcs.png" />
     <Resource Include="..\..\assets\artwork\war-thunder.png" Link="Art\war-thunder.png" />
     <Resource Include="..\..\assets\artwork\msfs.png" Link="Art\msfs.png" />
-    <EmbeddedResource Include="..\..\runtime\Start-FlightSession.ps1" LogicalName="RampStart.Start-FlightSession.ps1" />
+    <EmbeddedResource Include="..\..\runtime\Start-FlightSession.ps1;..\..\runtime\FoxVoxVrMic.ps1;..\..\runtime\SteamVrHeadset.ps1;..\..\runtime\SteamVrHeadset.cs;..\..\runtime\FoxVoxAudio.cs;..\..\runtime\FoxVoxRecognition.cs;..\..\examples\BmsTacview.ps1;..\..\examples\TargetHidHide.ps1" LogicalName="RampStart.Runtime.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="RampStart.LICENSE" />
+    <EmbeddedResource Include="..\..\profiles\logitech-g13\BMS.xml;..\..\profiles\logitech-g13\DCS.xml;..\..\profiles\logitech-g13\WarThunder.xml" LogicalName="RampStart.G13.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\profiles\logitech-g13\reference-labels.json" LogicalName="RampStart.G13.Labels.json" />
+    <EmbeddedResource Include="..\..\profiles\maintenance\TargetMaintenance.ps1" LogicalName="RampStart.Runtime.TargetMaintenance.ps1" />
   </ItemGroup>
 </Project>

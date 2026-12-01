@@ -21,6 +21,15 @@ $releaseStarter = Join-Path $temp 'release starter'
 $storePid = Join-Path $temp 'store pid'
 $session = $null
 $starterProcess = $null
+$localData = $env:LOCALAPPDATA
+$releaseHelpers = Join-Path $temp 'release helpers'
+$releaseTarget = Join-Path $temp 'release target'
+
+function Get-FreePort {
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    try { return $listener.LocalEndpoint.Port } finally { $listener.Stop() }
+}
 
 function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -34,13 +43,13 @@ function Assert-Failure([scriptblock]$Run, [string]$MessagePattern) {
     throw "Expected an error matching '$MessagePattern'."
 }
 function Save-Route($Route) {
-    $Route | ConvertTo-Json | Set-Content -LiteralPath $settings -Encoding UTF8
+    $Route | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $settings -Encoding UTF8
 }
 function Check-Route { & $runner -Simulator DCS -SettingsPath $settings }
 function Launch-Route { & $runner -Simulator DCS -Action Launch -SettingsPath $settings }
-function Start-SessionFixture {
+function Start-SessionFixture([string]$Simulator='DCS') {
     $start = [Diagnostics.ProcessStartInfo]::new($windowsPowerShell)
-    $start.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Simulator DCS -Action Launch -SettingsPath "{1}"' -f $runner, $settings
+    $start.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Simulator {2} -Action Launch -SettingsPath "{1}"' -f $runner, $settings, $Simulator
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.RedirectStandardError = $true
@@ -60,6 +69,138 @@ function Assert-SessionFinished {
     Assert ($session.ExitCode -eq 0) $session.StandardError.ReadToEnd()
 }
 
+function Test-CockpitHelpers {
+    $profileParent = Join-Path $temp 'Test TARGET'
+    $bin = Join-Path $profileParent 'x64'
+    New-Item -ItemType Directory -Path $bin | Out-Null
+    $profile = Join-Path $temp 'fixture profile.tmc'
+    $targetGui = Join-Path $bin "mock TARGET $id.exe"
+    $lgs = Join-Path $temp "mock LCore $id.exe"
+    $companion = Join-Path $temp "mock companion $id.exe"
+    foreach ($path in $targetGui,$lgs,$companion) { Copy-Item -LiteralPath $fixture -Destination $path }
+    $port1 = Get-FreePort
+    do { $port2 = Get-FreePort } while ($port2 -eq $port1)
+    $events = Join-Path $temp 'cockpit events.txt'
+    $scriptPath = Join-Path $temp 'session helper.ps1'
+    $sidecar = Join-Path $temp 'companion script.ps1'
+    $bad = Join-Path $temp 'failed companion.ps1'
+    $cli = Join-Path $temp "mock HidHide $id.exe"
+    $configDir = Join-Path $temp 'User\Config'
+    New-Item -ItemType Directory -Path $configDir | Out-Null
+    $bmsConfig = Join-Path $configDir 'Falcon BMS User.cfg'
+    [IO.File]::WriteAllText($bmsConfig,'set g_bTacviewRealTime 0')
+    [IO.File]::WriteAllLines($profile, @("$port1", $events, $releaseTarget))
+    [IO.File]::WriteAllText($bad, 'exit 19')
+    [IO.File]::WriteAllText($scriptPath, @'
+param([string]$Events,[string]$Label)
+Add-Content -LiteralPath $Events -Value ('MAIN|' + $Label + '|' + (Get-Location).Path)
+'@)
+    [IO.File]::WriteAllText($sidecar, @'
+param([int]$Port,[string]$Events)
+$server = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$Port)
+Add-Content -LiteralPath $Events -Value ("SIDE|" + $PID + "|" + (Get-Location).Path)
+$server.Start()
+try { Start-Sleep -Seconds 25 } finally { $server.Stop() }
+'@)
+    # A CLI stand-in reads and writes a flag only in the fixture directory.
+    $driver = @'
+using System;
+using System.IO;
+class CloakFixture {
+    static int Main(string[] args) {
+        string root = AppDomain.CurrentDomain.BaseDirectory;
+        string state = Path.Combine(root, "mock cloak");
+        if (args[0] == "--cloak-state") Console.WriteLine(File.ReadAllText(state));
+        else File.WriteAllText(state,args[0]);
+        return 0;
+    }
+}
+'@
+    Add-Type -TypeDefinition $driver -OutputAssembly $cli -OutputType ConsoleApplication
+    $cloak = Join-Path $temp 'mock cloak'
+    [IO.File]::WriteAllText($cloak, '--cloak-on')
+    $env:LOCALAPPDATA = Join-Path $temp 'Local data'
+    $recovery = Join-Path $env:LOCALAPPDATA 'RampStart\target-hidhide-restore.json'
+    $cockpit = @{
+        Target = $scriptPath; Arguments = ('"{0}" "{1}"' -f $events,$literalArgument); WorkingDirectory = $working
+        TargetProfile = @{ Executable = $targetGui; Profile = $profile; ReadyPort = $port1; SuspendHidHide = $true; HidHideExecutable = $cli }
+        LogitechExecutable = $lgs
+        Companions = @(
+            @{ Enabled = $false; Name = 'Uninstalled'; Path = 'unconfigured' },
+            @{ Name = 'Bridge'; Path = $companion; Arguments = ('serve "{0}" "{1}"' -f $events,$releaseHelpers); ReuseExisting = $true; CloseWithSession = $true },
+            @{ Name = 'Ordered script'; Path = $sidecar; Arguments = ('{0} "{1}"' -f $port2,$events); WorkingDirectory = $working; ReadyPort = $port2; CloseWithSession = $true }
+        )
+        FalconRoot = $temp; EnableBmsTacview = $true
+    }
+    Save-Route $cockpit
+    $check = & $runner -Simulator BMS -SettingsPath $settings | ConvertFrom-Json
+    Assert ($check.Mutated -eq $false -and $check.Helpers.Count -eq 4) 'Check did not report the enabled cockpit helpers.'
+    Assert (-not [IO.File]::Exists($events) -and -not [IO.File]::Exists($recovery)) 'Check started a helper or suspended HidHide.'
+    Assert ([IO.File]::ReadAllText($bmsConfig) -ceq 'set g_bTacviewRealTime 0') 'Check changed Tacview.'
+
+    $existing = [Diagnostics.Process]::Start($companion,('serve "{0}" "{1}"' -f $events,$releaseHelpers))
+    try {
+        $output = & $runner -Simulator BMS -Action Launch -SettingsPath $settings
+        $lines = @(Get-Content -LiteralPath $events)
+        Assert (($output -join ' ') -match 'Reusing Bridge') 'A running companion was not reused.'
+        Assert (-not $existing.HasExited) 'Cleanup stopped the pre-existing companion.'
+        $targetEvent = @($lines | Where-Object { $_ -like 'TARGET|*' })[0]
+        Assert ($targetEvent -eq "TARGET|$profileParent|$profile") 'TARGET arguments or default working directory were wrong.'
+        Assert ($lines[-1] -eq "MAIN|$literalArgument|$working") 'The session script ran out of order or received incorrect arguments.'
+        $side = @($lines | Where-Object { $_ -like 'SIDE|*' })[0] -split '\|'
+        Assert ($side[2] -eq $working) 'The companion script working directory was ignored.'
+        Assert (-not (Get-Process -Id ([int]$side[1]) -ErrorAction SilentlyContinue)) 'Owned companion was left running.'
+        Assert ([IO.File]::ReadAllText($bmsConfig) -match 'g_bTacviewRealTime 1') 'BMS launch did not apply the selected Tacview setting.'
+        Assert ([IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($cloak) -eq '--cloak-off') 'An open TARGET lost its recovery snapshot.'
+        # A second attempt must block before touching the existing profile.
+        Assert-Failure { Launch-Route } 'existing TARGET'
+        [IO.File]::WriteAllText($releaseTarget,'go')
+        Wait-Process -Name ([IO.Path]::GetFileNameWithoutExtension($targetGui)) -Timeout 8 -ErrorAction SilentlyContinue
+
+        # Let the next mock profile exit normally with the main script. The retained cloak must be restored.
+        Remove-Item -LiteralPath $releaseTarget
+        [IO.File]::AppendAllText($scriptPath, [Environment]::NewLine + @'
+$stop = Join-Path $PSScriptRoot 'release target'
+if ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'mock cloak')) -ne '--cloak-on') { exit 21 }
+[IO.File]::WriteAllText($stop,'go')
+Start-Sleep -Milliseconds 300
+'@)
+        $output = Launch-Route
+        Assert (($output -join ' ') -match 'Reusing mock LCore') 'Logitech Gaming Software was launched twice.'
+        Assert (-not [IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($cloak) -eq '--cloak-on') 'Normal shutdown did not recover the saved cloak.'
+
+        # A failed readiness check unwinds the earlier owned sidecar and skips the simulator.
+        Remove-Item -LiteralPath $events
+        $cockpit.TargetProfile = $null
+        $cockpit.Companions += @{ Path = $bad; ReadyPort = (Get-FreePort); CloseWithSession = $true }
+        Save-Route $cockpit
+        Assert-Failure { Launch-Route } 'code 19'
+        $lines = @(Get-Content -LiteralPath $events)
+        $side = @($lines | Where-Object { $_ -like 'SIDE|*' })[0] -split '\|'
+        Assert (-not (Get-Process -Id ([int]$side[1]) -ErrorAction SilentlyContinue)) 'Startup failure leaked an owned helper.'
+        Assert (-not ($lines -like 'MAIN|*') -and -not $existing.HasExited) 'Failed startup launched the game or stopped an existing helper.'
+    } finally {
+        [IO.File]::WriteAllText($releaseTarget,'go')
+        [IO.File]::WriteAllText($releaseHelpers,'go')
+        $null = $existing.WaitForExit(5000)
+        $existing.Dispose()
+        foreach ($exe in $targetGui,$lgs) {
+            Wait-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -Timeout 5 -ErrorAction SilentlyContinue
+        }
+    }
+
+    $lamp = Join-Path $temp 'lamp.ps1'
+    $restore = Join-Path $temp 'restore.ps1'
+    [IO.File]::WriteAllText($lamp, 'Set-Content (Join-Path $PSScriptRoot "lamp outcome") "ok"')
+    [IO.File]::WriteAllText($restore, 'Set-Content (Join-Path $PSScriptRoot "restore outcome") $env:RAMPSTART_ROUTE_FILE; Write-Output "fixture restore complete"')
+    Save-Route @{ Target = 'missing.exe'; Companions = @(@{ Path = 'missing.exe' }); LampTestScript = $lamp; RestoreScript = $restore }
+    foreach ($act in 'LampTest','Restore') { $report = & $runner -Simulator BMS -Action $act -SettingsPath $settings }
+    Assert ([IO.File]::Exists((Join-Path $temp 'lamp outcome')) -and [IO.File]::Exists((Join-Path $temp 'restore outcome'))) 'Maintenance routing used unrelated prerequisites.'
+    Assert ((Get-Content -LiteralPath (Join-Path $temp 'restore outcome')) -eq $settings -and $report -contains 'fixture restore complete') 'Maintenance did not receive its route or return script output.'
+    Save-Route @{ Target = $fixture }
+    Assert-Failure { & $runner -Simulator DCS -Action Restore -SettingsPath $settings } 'Configure RestoreScript'
+}
+
 New-Item -ItemType Directory -Path $working -Force | Out-Null
 try {
     $source = @'
@@ -73,7 +214,27 @@ class FlightFixture {
         while (!File.Exists(path) && clock.Elapsed.TotalSeconds < 40) Thread.Sleep(50);
     }
     static int Main(string[] args) {
-        if (args[0] == "record") {
+        if (args.Length == 0) {
+            WaitForFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"release helpers"));
+        } else if (args[0] == "-r") {
+            var rows = File.ReadAllLines(args[1]);
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, int.Parse(rows[0]));
+            File.AppendAllText(rows[1], "TARGET|" + Environment.CurrentDirectory + "|" + args[1] + Environment.NewLine);
+            listener.Start();
+            if (rows.Length > 3) {
+                var clock = Stopwatch.StartNew();
+                while (!listener.Pending() && !File.Exists(rows[2]) && clock.Elapsed.TotalSeconds < 15) Thread.Sleep(25);
+                if (listener.Pending()) using (var client = listener.AcceptTcpClient()) {
+                    client.ReceiveTimeout = 3000;
+                    var stream = client.GetStream();
+                    File.WriteAllText(rows[3], stream.ReadByte() + "," + stream.ReadByte() + "," + stream.ReadByte());
+                }
+            } else WaitForFile(rows[2]);
+            listener.Stop();
+        } else if (args[0] == "serve") {
+            File.AppendAllText(args[1], "BRIDGE" + Environment.NewLine);
+            WaitForFile(args[2]);
+        } else if (args[0] == "record") {
             File.WriteAllLines(args[1], new[] { Environment.CurrentDirectory, args[2] });
         } else if (args[0] == "wait") {
             File.WriteAllText(args[1], "ready");
@@ -112,7 +273,7 @@ class FlightFixture {
     Save-Route @{ Target = (Join-Path $temp 'missing.exe') }
     Assert-Failure { Check-Route } 'Target was not found'
     Save-Route @{ Target = $settings }
-    Assert-Failure { Check-Route } 'executable .*shortcut'
+    Assert-Failure { Check-Route } 'Target must use'
     Save-Route @{ Target = 'relative.exe' }
     Assert-Failure { Check-Route } 'full path'
     Save-Route @{ Target = $fixture; Arguments = @('a','b') }
@@ -127,7 +288,7 @@ class FlightFixture {
     Assert-Failure { Check-Route } 'in the shortcut itself'
 
     # The real active-simulator guard must apply to test launches too.
-    if (Get-Process -Name 'Falcon BMS',DCS,aces,FlightSimulator2024 -ErrorAction SilentlyContinue) {
+    if (Get-Process -Name 'Falcon BMS',FalconBMS.Launcher,FalconBMS_Alternative_Launcher,DCS,aces,FlightSimulator2024 -ErrorAction SilentlyContinue) {
         throw 'File checks passed. Close the running simulator to exercise the fixture launches.'
     }
     Save-Route $route
@@ -184,8 +345,50 @@ class FlightFixture {
     Assert (-not $session.HasExited) 'Coordinator did not follow the shortcut game.'
     [IO.File]::WriteAllText($releaseGame, 'go')
     Assert-SessionFinished
-    Write-Output 'PASS: read-only checks, validation, literal arguments, working directories, exit codes, active-game guard, session lock, storefront handoff and Windows shortcut.'
+    Test-CockpitHelpers
+    # BMS Launcher V3 can save bindings after the simulator closes. The
+    # session must protect the controller profile in both exit orders.
+    $bmsLauncher = Join-Path $temp 'FalconBMS.Launcher.exe'
+    Copy-Item -LiteralPath $fixture -Destination $bmsLauncher
+    $bmsLink = Join-Path $temp 'My BMS Launcher.lnk'
+    $link = $shell.CreateShortcut($bmsLink)
+    $link.TargetPath = $bmsLauncher
+    $link.Arguments = 'store "{0}" "{1}" "{2}" "{3}" "{4}"' -f $game,$ready,$releaseGame,$releaseStarter,$storePid
+    $link.Save()
+    foreach ($launcherFirst in $false,$true) {
+        foreach ($file in $ready,$releaseGame,$releaseStarter) { if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) } }
+        if ($launcherFirst) { Save-Route @{ Target = $bmsLauncher; Arguments = $link.Arguments; ProcessName = $gameName } }
+        else { Save-Route @{ Target = $bmsLink; ProcessName = $gameName } }
+        $session.Dispose()
+        $session = Start-SessionFixture 'BMS'
+        Wait-ForGame
+        $first, $second = if ($launcherFirst) { $releaseStarter,$releaseGame } else { $releaseGame,$releaseStarter }
+        [IO.File]::WriteAllText($first,'go')
+        Assert (-not $session.WaitForExit(2500)) 'BMS controller session ended while its launcher or game was still open.'
+        [IO.File]::WriteAllText($second,'go')
+        Assert-SessionFinished
+    }
+    # Exercise the stock receiver cleanup using only an owned fixture listening on loopback.
+    $fixtureGui = Join-Path $temp 'TARGETGUI.exe'
+    $stockProfile = Join-Path $temp 'FalconBMS.tmc'
+    $frame = Join-Path $temp 'quit frame'
+    if (([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()).Port -contains 2323) {
+        throw 'Port 2323 must be free for the owned LED receiver fixture.'
+    }
+    [IO.File]::Delete($releaseTarget)
+    Copy-Item -LiteralPath $fixture -Destination $fixtureGui
+    [IO.File]::WriteAllLines($stockProfile,@('2323',(Join-Path $temp 'stock events'),$releaseTarget,$frame))
+    Save-Route @{ Target = $fixture; Arguments = ('record "{0}" "ok"' -f $record); TargetProfile = @{ Executable = $fixtureGui; Profile = $stockProfile; ReadyPort = 2323 } }
+    try {
+        & $runner -Simulator BMS -Action Launch -SettingsPath $settings | Out-Null
+        Assert ([IO.File]::Exists($frame) -and [IO.File]::ReadAllText($frame) -eq '3,0,113') 'Normal flight shutdown missed the final LED clear frame.'
+    } finally {
+        [IO.File]::WriteAllText($releaseTarget,'go')
+        Wait-Process -Name TARGETGUI -Timeout 5 -ErrorAction SilentlyContinue
+    }
+    Write-Output 'PASS: native launch, shortcuts and handoff; read-only preflight; helper ordering, readiness, ownership and failure cleanup; TARGET/HidHide recovery, Logitech reuse, Tacview and maintenance scripts.'
 } finally {
+    $env:LOCALAPPDATA = $localData
     [IO.File]::WriteAllText($releaseGame, 'go')
     [IO.File]::WriteAllText($releaseStarter, 'go')
     if ($starterProcess) { $null = $starterProcess.WaitForExit(5000); $starterProcess.Dispose() }

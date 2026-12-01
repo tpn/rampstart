@@ -1,0 +1,207 @@
+// Modified for the RampStart TARGET profile, 2026-11-30. See ../NOTICE.md and ../COPYING.
+/*-------------------------------------------------------------------------------
+  --
+  -- f-16c_led_utils.tmh
+  --
+  -- Use at own risk without warranty.
+  --
+  -- F-16C specific utility functions to program the state of LEDs
+  -- on Thrustmaster Viper Mission Pack / Panel.
+  --
+  -- Author: slughead
+  -- Date: 21/07/2026
+  --
+  ------------------------------------------------------------------------------*/
+
+//include "viper_defines.tmh"
+//include "viper_utils.tmh"
+
+// Persistent across packets - the tag-value protocol (see WIRE_PROTOCOL.md)
+// only sends fields that changed, so a field not present in this packet
+// keeps whatever value it last had. LEDs combining more than one field
+// (ACT/PWR, ALT LOW/ALT) need every contributing field's current value
+// available whenever any one of them changes, not just the one that did.
+int f16c_gear_nose_status        = 0;
+int f16c_gear_left_status        = 0;
+int f16c_gear_right_status       = 0;
+int f16c_gear_warning_status     = 0;
+int f16c_rwr_search_status       = 0;
+int f16c_rwr_activity_status     = 0;
+int f16c_rwr_a_power_status      = 0;
+int f16c_rwr_alt_low_status      = 0;
+int f16c_rwr_alt_status          = 0;
+int f16c_rwr_system_power_status = 0;
+int f16c_jfs_run_status          = 0;
+int f16c_main_gen_status         = 0;
+int f16c_stby_gen_status         = 0;
+int f16c_flcs_rly_status         = 0;
+int f16c_epu_status              = 0;
+int f16c_speed_brake_position    = 0;
+
+// Thrustmaster limitation for ACT/PWR indication - only one LED. Power
+// should be lit when rwr_system_power_status is on and A should be light
+// amber when rwr_activity_status is on. Compromise: light the LED for power
+// and flash it when activity is also on. rwr_activity_status itself is a
+// plain on/off flag from both sims - the flashing here is our own
+// workaround, not something either sim signals to us.
+int f16c_update_act_pwr_led( int device )
+{
+    if (f16c_rwr_activity_status == LED_STATE_ON)
+    {
+        set_led(device, LED_RWR_A_POWER, LED_STATE_FLASH);
+    }
+    else
+    {
+        set_led(device, LED_RWR_A_POWER, f16c_rwr_a_power_status);
+    }
+}
+
+int f16c_update_alt_leds( int device )
+{
+    if (f16c_rwr_alt_low_status == 1)
+    {
+        set_led(device, LED_RWR_LOW_ALT_GREEN, LED_STATE_OFF);
+        set_led(device, LED_RWR_LOW_ALT_RED,   f16c_rwr_alt_low_status);
+    }
+    else
+    {
+        set_led(device, LED_RWR_LOW_ALT_RED,   LED_STATE_OFF);
+        set_led(device, LED_RWR_LOW_ALT_GREEN, f16c_rwr_alt_status);
+    }
+}
+
+int set_f_16c_led_status( alias led_states, int size )
+{
+    int device = get_viper_device();
+    int idx = 1;
+    char tag;
+    int len;
+    int value_start;
+
+    while (idx + 2 <= size)
+    {
+        tag         = led_states[idx];
+        len         = char_to_int(led_states[idx + 1]);
+        value_start = idx + 2;
+        if (len == 0) tag = 0; // Empty fields carry no new lamp value.
+
+        if (value_start + len > size)
+        {
+            // Truncated/malformed packet - not enough bytes remain for this
+            // entry's value. Stop parsing rather than reading out of bounds;
+            // whatever was already decoded this tick still applies.
+            break;
+        }
+
+        if (device != &joy0)
+        {
+            if (tag == 'N')
+            {
+                f16c_gear_nose_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_GEAR_NOSE, f16c_gear_nose_status);
+            }
+            else if (tag == 'L')
+            {
+                f16c_gear_left_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_GEAR_LEFT, f16c_gear_left_status);
+            }
+            else if (tag == 'R')
+            {
+                f16c_gear_right_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_GEAR_RIGHT, f16c_gear_right_status);
+            }
+            else if (tag == 'W')
+            {
+                f16c_gear_warning_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_GEAR_WARNING, f16c_gear_warning_status);
+            }
+            else if (tag == 'Q')
+            {
+                // BMS sends 8 = LED_STATE_FLASH to flash SEARCH; DCS instead
+                // alternates 0/1 itself. Both handled directly by set_led()
+                // with no special-casing here.
+                f16c_rwr_search_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_RWR_SEARCH, f16c_rwr_search_status);
+            }
+            else if (tag == 'A')
+            {
+                f16c_rwr_activity_status = char_to_int(led_states[value_start]);
+                f16c_update_act_pwr_led(device);
+            }
+            else if (tag == 'Z')
+            {
+                f16c_rwr_a_power_status = char_to_int(led_states[value_start]);
+                f16c_update_act_pwr_led(device);
+            }
+            else if (tag == 'J')
+            {
+                f16c_rwr_alt_low_status = char_to_int(led_states[value_start]);
+                f16c_update_alt_leds(device);
+            }
+            else if (tag == 'E')
+            {
+                f16c_rwr_alt_status = char_to_int(led_states[value_start]);
+                f16c_update_alt_leds(device);
+            }
+            else if (tag == 'V')
+            {
+                f16c_rwr_system_power_status = char_to_int(led_states[value_start]);
+                set_led(device, LED_RWR_SYSTEM_POWER, f16c_rwr_system_power_status);
+            }
+            else if (tag == 'S')
+            {
+                f16c_jfs_run_status = char_to_int(led_states[value_start]);
+                // Right bar reserved for speedbrake position.
+            }
+            else if (tag == 'G')
+            {
+                f16c_main_gen_status = char_to_int(led_states[value_start]);
+                // Right bar reserved for speedbrake position.
+            }
+            else if (tag == 'T')
+            {
+                f16c_stby_gen_status = char_to_int(led_states[value_start]);
+                // Right bar reserved for speedbrake position.
+            }
+            else if (tag == 'C')
+            {
+                f16c_flcs_rly_status = char_to_int(led_states[value_start]);
+                // Right bar reserved for speedbrake position.
+            }
+            else if (tag == 'U')
+            {
+                f16c_epu_status = char_to_int(led_states[value_start]);
+                // Right bar reserved for speedbrake position.
+            }
+            else if (tag == 'B')
+            {
+                // speed brake position is a 3-digit percentage, 0..100
+                f16c_speed_brake_position = digits_to_int(&led_states, value_start, len);
+                set_f_16c_speed_brake_leds(f16c_speed_brake_position);
+            }
+            // unrecognized tags are silently skipped - idx still advances
+            // past them correctly below, per WIRE_PROTOCOL.md's decoding rule
+        }
+
+        idx = value_start + len;
+    }
+}
+
+int set_f_16c_speed_brake_leds(int speed_brake_position)
+{
+    int device = get_viper_device();
+
+    if (device != &joy0)
+    {
+        set_led(device, LED_USER_LEFT_1, (speed_brake_position >= 1));
+        set_led(device, LED_USER_RIGHT_1, (speed_brake_position >= 1));
+        set_led(device, LED_USER_LEFT_2, (speed_brake_position >= 21));
+        set_led(device, LED_USER_RIGHT_2, (speed_brake_position >= 21));
+        set_led(device, LED_USER_LEFT_3, (speed_brake_position >= 41));
+        set_led(device, LED_USER_RIGHT_3, (speed_brake_position >= 41));
+        set_led(device, LED_USER_LEFT_4, (speed_brake_position >= 61));
+        set_led(device, LED_USER_RIGHT_4, (speed_brake_position >= 61));
+        set_led(device, LED_USER_LEFT_5, (speed_brake_position >= 81));
+        set_led(device, LED_USER_RIGHT_5, (speed_brake_position >= 81));
+    }
+}

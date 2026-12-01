@@ -1,0 +1,37 @@
+/*-------------------------------------------------------------------------------
+  --
+  -- warthog_utils.tmh
+  --
+  -- Use at own risk without warranty.
+  --
+  -- Utility functions for Thrustmaster Warthog
+  --
+  -- Author: slughead
+  -- Date: 24/11/2023
+  --
+  ------------------------------------------------------------------------------*/
+
+//include "warthog_defines.tmh"
+
+int get_tm_warthog_led_id( int id )
+{
+    if (id == WH_LED1)      return 0x300000;
+    else if (id == WH_LED2) return 0x30000;
+    else if (id == WH_LED3) return 0x3000;
+    else if (id == WH_LED4) return 0x300;
+    else if (id == WH_LED5) return 0x30;
+    else return 0;
+}
+
+// Reverse of get_tm_warthog_led_id() - maps the bit-flag id set_led() receives
+// back to a small 1..MAX_WARTHOG_LED_ID index for the last-sent-state cache.
+// Returns 0 (no cache slot) for anything that isn't one of the 5 known LEDs.
+int get_tm_warthog_led_cache_index( int led_id )
+{
+    if (led_id == get_tm_warthog_led_id(WH_LED1))      return WH_LED1;
+    else if (led_id == get_tm_warthog_led_id(WH_LED2)) return WH_LED2;
+    else if (led_id == get_tm_warthog_led_id(WH_LED3)) return WH_LED3;
+    else if (led_id == get_tm_warthog_led_id(WH_LED4)) return WH_LED4;
+    else if (led_id == get_tm_warthog_led_id(WH_LED5)) return WH_LED5;
+    else return 0;
+}

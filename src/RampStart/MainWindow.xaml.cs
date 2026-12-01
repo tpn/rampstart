@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,7 +13,7 @@ namespace RampStart
 {
     public partial class MainWindow : Window
     {
-        private const string HangarHelp = "Choose a launch target for each simulator you fly. Check verifies the saved settings.";
+        private const string HangarHelp = "Set up a simulator, then choose its cockpit hardware and startup tools.";
         private readonly SimulatorCard[] cards =
         {
             new SimulatorCard("BMS", "Falcon BMS", "bms", "Falcon BMS.exe"),
@@ -21,6 +23,7 @@ namespace RampStart
         };
         private SimulatorCard editing;
         private SimulatorCard active;
+        private Route editingRoute;
 
         public MainWindow()
         {
@@ -33,7 +36,7 @@ namespace RampStart
             {
                 try
                 {
-                    card.HasTarget = !string.IsNullOrWhiteSpace(Launcher.Load(card.Id)?.Target);
+                    card.ReadRoute();
                 }
                 catch (Exception ex)
                 {
@@ -46,6 +49,84 @@ namespace RampStart
         }
 
         private static SimulatorCard CardFor(object sender) => (SimulatorCard)((Button)sender).DataContext;
+
+        private void Dialog(Func<Window> create)
+        {
+            try { var window = create(); window.Owner = this; window.ShowDialog(); }
+            catch (Exception ex) { ShowStatus("Could not open this view.", ex.Message); DetailsPanel.IsExpanded = true; }
+        }
+        private void EditCockpit(SimulatorCard card, bool tools)
+        {
+            if (active == card || editing != null) { ShowStatus("Finish the current setup or session first."); return; }
+            Dialog(() => tools ? (Window)new ToolsWindow(card.Id, card.Title) : new CockpitWindow(card.Id, card.Title));
+            try { card.ReadRoute(); RefreshActions(); } catch (Exception ex) { ShowStatus("Unable to load the route.", ex.Message); }
+        }
+        private void CockpitClick(object s, RoutedEventArgs e) => EditCockpit(CardFor(s), false);
+        private void ToolsClick(object s, RoutedEventArgs e) => EditCockpit(CardFor(s), true);
+        private void FalconToolsClick(object s, RoutedEventArgs e) => EditCockpit(cards[0], true);
+        private void LayoutsClick(object s, RoutedEventArgs e) => Dialog(() => new G13Window());
+        private void LibraryClick(object s, RoutedEventArgs e) => Dialog(() => new ControlLibraryWindow());
+        private void HangarClick(object s, RoutedEventArgs e) { if (editing != null) ReturnToHangar(); }
+        private void LogsClick(object s, RoutedEventArgs e)
+        {
+            try { StyledWindow.Open(Directory.CreateDirectory(Path.Combine(Launcher.DataDirectory, "logs")).FullName); }
+            catch (Exception ex) { ShowStatus("Could not open session logs.", ex.Message); }
+        }
+        private void HotasClick(object s, RoutedEventArgs e)
+        {
+            string id = (string)((Button)s).Tag;
+            Dialog(() => {
+                var r = Launcher.Load(id);
+                if (string.IsNullOrWhiteSpace(id == "BMS" ? r.FalconRoot : r.DcsSavedGames))
+                    throw new InvalidOperationException("Choose the simulator folder under Cockpit → Bindings & maintenance on the " + id + " card.");
+                var models = r.TargetModelDirectory;
+                if (string.IsNullOrEmpty(models) && !string.IsNullOrEmpty(r.TargetProfile?.Executable))
+                {
+                    var bin = Directory.GetParent(r.TargetProfile.Executable);
+                    if (bin != null) models = Path.Combine((bin.Name.Equals("x64", StringComparison.OrdinalIgnoreCase) || bin.Name.Equals("x86", StringComparison.OrdinalIgnoreCase)) ? bin.Parent.FullName : bin.FullName, "DevCfg");
+                }
+                return new HotasWindow(r.FalconRoot, r.DcsSavedGames, models, id == "DCS");
+            });
+        }
+        private async void UtilitiesClick(object s, RoutedEventArgs e)
+        {
+            if (active != null) { ShowStatus("Finish the active session before a maintenance action."); return; }
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            var window = new Window { Owner = this, Title = "Lights & recovery", Content = panel, Width = 580,
+                SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            SimulatorCard selected = null; string action = null;
+            panel.Children.Add(new TextBlock { Text = "Choose a trusted script in each card’s Cockpit settings. Running a test or restore can change physical equipment.",
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,10) });
+            try {
+                foreach (var card in cards)
+                {
+                    var route = Launcher.Load(card.Id);
+                    var row = new WrapPanel(); panel.Children.Add(row);
+                    foreach (var mode in new[]{"LampTest","Restore"})
+                    {
+                        var path = mode == "Restore" ? route.RestoreScript : route.LampTestScript;
+                        var b = new Button { Content = card.Title + (mode == "Restore" ? " · restore" : " · lights"),
+                            Margin = new Thickness(2), Padding = new Thickness(8), IsEnabled = File.Exists(path), ToolTip = path };
+                        b.Click += (sender, args) => { selected = card; action = mode; window.DialogResult = true; }; row.Children.Add(b);
+                    }
+                }
+                if (window.ShowDialog() == true) await RunAsync(selected, action);
+            } catch (Exception ex) { ShowStatus("Maintenance action failed.", ex.Message); }
+        }
+        private void QuickToolClick(object s, RoutedEventArgs e)
+        {
+            var box = (CheckBox)s; var quick = (ToolToggle)box.DataContext; var card = cards.First(c => c.Id == quick.Id);
+            try {
+                var r = Launcher.Load(card.Id);
+                var tool = r.Companions[quick.Index];
+                if (tool.Name != quick.Name || tool.Path != quick.Path) throw new InvalidOperationException("Tool configuration changed. Reopen Tools.");
+                tool.Enabled = box.IsChecked == true;
+                Launcher.Save(card.Id, r);
+                ShowStatus(tool.Name + (tool.Enabled ? " will start with " : " will be skipped for ") + card.Title + ".");
+                card.ReadRoute();
+            } catch (Exception ex) { ShowStatus("Could not save startup choice.", ex.Message); }
+            RefreshActions();
+        }
 
         private void SetupClick(object sender, RoutedEventArgs e)
         {
@@ -64,6 +145,7 @@ namespace RampStart
                 LoadWarning.Visibility = Visibility.Visible;
             }
             editing = card;
+            editingRoute = route;
             TargetInput.Text = route.Target ?? "";
             ArgumentsInput.Text = route.Arguments ?? "";
             DirectoryInput.Text = route.WorkingDirectory ?? "";
@@ -73,7 +155,7 @@ namespace RampStart
             if (active == null)
                 StatusPanel.Visibility = Visibility.Collapsed;
             PageTitle.Text = card.Title;
-            PageHelp.Text = "Choose the local executable or Windows shortcut you use to start this simulator.";
+            PageHelp.Text = "Choose the executable, Windows shortcut or trusted session script you use to launch.";
             Hangar.Visibility = Visibility.Collapsed;
             SetupPage.Visibility = Visibility.Visible;
             SetupPage.ScrollToTop();
@@ -85,7 +167,7 @@ namespace RampStart
             var picker = new OpenFileDialog
             {
                 Title = "Choose a simulator launch target",
-                Filter = "Executables and shortcuts (*.exe, *.lnk)|*.exe;*.lnk",
+                Filter = "Applications, shortcuts and PowerShell sessions|*.exe;*.lnk;*.ps1",
                 CheckFileExists = true,
                 DereferenceLinks = false
             };
@@ -123,9 +205,9 @@ namespace RampStart
         {
             var target = PathText(TargetInput.Text);
             var processName = ProcessInput.Text.Trim();
-            if (!IsShortcut && !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            if (!IsShortcut && !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !target.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
             {
-                ShowFormError("Choose a local .exe or .lnk file.", TargetInput);
+                ShowFormError("Choose a local .exe, .lnk or trusted .ps1 file.", TargetInput);
                 return;
             }
             if (IsShortcut && processName.Length == 0)
@@ -135,13 +217,12 @@ namespace RampStart
             }
             try
             {
-                Launcher.Save(editing.Id, new Route
-                {
-                    Target = target,
-                    Arguments = IsShortcut ? "" : ArgumentsInput.Text,
-                    WorkingDirectory = IsShortcut ? "" : PathText(DirectoryInput.Text),
-                    ProcessName = processName
-                });
+                if (LoadWarning.Visibility != Visibility.Visible) editingRoute = Launcher.Load(editing.Id);
+                editingRoute.Target = target;
+                editingRoute.Arguments = IsShortcut ? "" : ArgumentsInput.Text;
+                editingRoute.WorkingDirectory = IsShortcut ? "" : PathText(DirectoryInput.Text);
+                editingRoute.ProcessName = processName;
+                Launcher.Save(editing.Id, editingRoute);
                 editing.HasTarget = true;
                 string message = "Saved launch settings for " + editing.Title + ".";
                 if (active != null)
@@ -177,6 +258,7 @@ namespace RampStart
         private void ReturnToHangar()
         {
             editing = null;
+            editingRoute = null;
             SetupPage.Visibility = Visibility.Collapsed;
             Hangar.Visibility = Visibility.Visible;
             PageTitle.Text = "Your hangar";
@@ -194,15 +276,15 @@ namespace RampStart
             active = card;
             RefreshActions();
             bool checking = action == "Check";
-            ShowStatus(checking ? "Checking " + card.Title + "…" : "Starting and monitoring " + card.Title + "…");
+            ShowStatus(checking ? "Checking " + card.Title + "…" : action + " · " + card.Title + "…");
             try
             {
                 string result = await Launcher.RunAsync(card.Id, action);
-                ShowStatus(checking ? card.Title + " settings passed." : card.Title + " session finished.", result);
+                ShowStatus(checking ? card.Title + " settings passed." : card.Title + " · " + action + " finished.", result);
             }
             catch (Exception ex)
             {
-                ShowStatus((checking ? "Check failed for " : "Launch failed for ") + card.Title + ".", ex.Message);
+                ShowStatus(action + " failed for " + card.Title + ".", ex.Message);
                 DetailsPanel.IsExpanded = true;
             }
             finally
@@ -227,6 +309,13 @@ namespace RampStart
             DetailsPanel.Visibility = OutputText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        private sealed class ToolToggle
+        {
+            public string Id, Path;
+            public int Index;
+            public string Name { get; set; }
+            public bool Enabled { get; set; }
+        }
         private sealed class SimulatorCard : INotifyPropertyChanged
         {
             public string Id { get; }
@@ -242,6 +331,14 @@ namespace RampStart
             public string LaunchName => "Launch " + Title;
             public string CheckName => "Check " + Title;
             public event PropertyChangedEventHandler PropertyChanged;
+            public ToolToggle[] QuickTools { get; private set; } = Array.Empty<ToolToggle>();
+            public void ReadRoute()
+            {
+                var route = Launcher.Load(Id);
+                HasTarget = !string.IsNullOrWhiteSpace(route.Target);
+                QuickTools = (route.Companions ?? Array.Empty<Companion>()).Select((t,i) => new ToolToggle { Id = Id, Index = i, Name = t.Name, Path = t.Path, Enabled = t.Enabled })
+                    .Where(t => !string.IsNullOrWhiteSpace(t.Path)).ToArray();
+            }
 
             public SimulatorCard(string id, string title, string artwork, string processExample)
             {

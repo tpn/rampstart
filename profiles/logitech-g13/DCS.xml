@@ -1,0 +1,1343 @@
+<?xml version="1.0" encoding="utf-8"?>
+<profiles xmlns="http://www.logitech.com/Cassandra/2010.7/Profile">
+  <profile guid="{28420E23-44EF-4E9B-B2B6-47AA25BF388A}" gkeysdk="0" lock="0" gpasupported="0" name="RampStart - DCS F-16C" launchable="0">
+    <description>G13 DCS F-16C keyboard layout. Associate this profile with your game in Logitech Gaming Software.</description>
+    <macros>
+      <macro guid="{F0421CC5-7CA1-4F04-8356-CAA33A11ACCE}" hidden="false" name="M1 G1: TrackIR pause" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="F9" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F9" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{C96ED70F-5123-4761-8517-ACC8A52F6652}" hidden="false" name="M1 G2: TrackIR center" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="F12" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F12" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{619B62E9-03D7-49E7-97FC-1341C0619B0E}" hidden="false" name="M1 G3: ICP Priority Function Button - 1(T-ILS)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="1" />
+          <delay milliseconds="80" />
+          <key direction="up" value="1" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{809A00B8-8C90-4F13-BB1E-760579E5EE05}" hidden="false" name="M1 G4: ICP Priority Function Button - 2/N(ALOW)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="2" />
+          <delay milliseconds="80" />
+          <key direction="up" value="2" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{04EE9DE5-2B37-409A-9FF1-95A074AE5405}" hidden="false" name="M1 G5: ICP Priority Function Button - 3" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="3" />
+          <delay milliseconds="80" />
+          <key direction="up" value="3" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{BB23767B-298F-42AE-90B3-3E19ACC8F4D9}" hidden="false" name="M1 G6: ICP Recall Button - RCL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F2" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F2" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{2F62CD3A-5678-45F4-8E1E-7812C912B807}" hidden="false" name="M1 G7: ICP Master Mode Button - A-A" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F3" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F3" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{A6DC92F1-F81C-4868-93B4-F3F4EC788F05}" hidden="false" name="M1 G8: AWACS Declare: open UHF menu, select AWACS/Declare manually" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="0" />
+          <delay milliseconds="80" />
+          <key direction="up" value="0" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{963D6BA1-873E-4D7B-9451-86BED872BF7F}" hidden="false" name="M1 G9: STORES CONFIG Switch - CAT I/CAT III" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F4" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F4" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{83C9C698-E3BC-4F5B-BF9A-CD8EFA1E674B}" hidden="false" name="M1 G10: ICP Priority Function Button - 4/W(STPT)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="4" />
+          <delay milliseconds="80" />
+          <key direction="up" value="4" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{32294CB5-1C45-4459-956C-C665FD825C90}" hidden="false" name="M1 G11: ICP Priority Function Button - 5(CRUS)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="5" />
+          <delay milliseconds="80" />
+          <key direction="up" value="5" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{037B0313-2BB7-41F7-B3BB-E45B8FC747DC}" hidden="false" name="M1 G12: ICP Priority Function Button - 6/E(TIME)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="6" />
+          <delay milliseconds="80" />
+          <key direction="up" value="6" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{2D8260F6-3FFC-476D-BCD1-803A10393B36}" hidden="false" name="M1 G13: ICP Enter Button - ENTR" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F5" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F5" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{A31B6AF3-0B61-4579-8C4D-0951034C7566}" hidden="false" name="M1 G14: ICP LIST Override Button - LIST" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F6" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F6" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{A553C361-0118-4330-96D7-AD14DB6AB625}" hidden="false" name="M1 G15: Request AWACS Bogey Dope (native shortcut; TQS shift must be off)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LGUI" />
+          <key direction="down" value="O" />
+          <delay milliseconds="80" />
+          <key direction="up" value="O" />
+          <key direction="up" value="LGUI" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{C8F9B26D-5B4B-4E19-BDCD-8FE424079F83}" hidden="false" name="M1 G16: ICP Priority Function Button - 7(MARK)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="7" />
+          <delay milliseconds="80" />
+          <key direction="up" value="7" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{A2829927-112B-4ABC-824D-244AD72ABB36}" hidden="false" name="M1 G17: ICP Priority Function Button - 8/S(FIX)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="8" />
+          <delay milliseconds="80" />
+          <key direction="up" value="8" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{B1991E3D-6F55-434A-9A9B-A796B97DD250}" hidden="false" name="M1 G18: ICP Priority Function Button - 9(A-CAL)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="9" />
+          <delay milliseconds="80" />
+          <key direction="up" value="9" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{C7612732-1D86-4CE5-9681-693928BDE76E}" hidden="false" name="M1 G19: ICP Priority Function Button - 0(M-SEL)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F1" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F1" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{0DF76B53-1725-44A7-98B1-A5EC2935A5AD}" hidden="false" name="Action: Autopilot ROLL Switch - ATT HOLD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="A" />
+          <delay milliseconds="80" />
+          <key direction="up" value="A" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{F965A1DE-F577-42CC-8BDE-A68E5FDDE371}" hidden="false" name="Action: Autopilot ROLL Switch - HDG SEL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="B" />
+          <delay milliseconds="80" />
+          <key direction="up" value="B" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{EC13EB47-A489-4EDE-913C-5CCD5AD9E851}" hidden="false" name="Action: Autopilot ROLL Switch - STRG SEL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="C" />
+          <delay milliseconds="80" />
+          <key direction="up" value="C" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{29CB4137-1DC0-463C-9A1D-0344FE4075E2}" hidden="false" name="M1 G20: Cycle: ATT HOLD / HDG SEL / STRG SEL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{9F568818-5222-4073-A5F9-6615104914E2}" hidden="false" name="Action: Autopilot PITCH Switch - A/P OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="D" />
+          <delay milliseconds="80" />
+          <key direction="up" value="D" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{D393F8DD-ED21-4021-8EA0-82C06C214991}" hidden="false" name="Action: Autopilot PITCH Switch - ALT HOLD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="E" />
+          <delay milliseconds="80" />
+          <key direction="up" value="E" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{2647673C-3DF1-4698-822B-6B7B6CE94A80}" hidden="false" name="Action: Autopilot PITCH Switch - ATT HOLD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{FAD29364-4715-4DDB-A958-14F9ED14B7AD}" hidden="false" name="M1 G21: Cycle: A/P OFF / ALT HOLD / ATT HOLD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{A8168081-5CEB-4616-BCA3-5E0E0C287F0F}" hidden="false" name="M1 G22: ICP Master Mode Button - A-G" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F7" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F7" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{CB519DAB-93DD-4261-A6D6-B08D6949AF43}" hidden="false" name="M1 G23: ICP DED Increment/Decrement Switch - Increment" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F8" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F8" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{18E94FA2-C625-4C7F-BDF2-35529F4BD4CF}" hidden="false" name="M1 G24: ICP DED Increment/Decrement Switch - Decrement" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F10" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F10" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{833F868D-9157-4DAB-B145-4D020B5C9A5B}" hidden="false" name="Action: HUD DED/PFLD Data Switch - DED" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="S" />
+          <delay milliseconds="80" />
+          <key direction="up" value="S" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{0D767161-C629-4A09-B96C-8048CC06DCBF}" hidden="false" name="Action: HUD DED/PFLD Data Switch - PFL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="T" />
+          <delay milliseconds="80" />
+          <key direction="up" value="T" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{AF24A9B7-3F11-44CA-B7FE-F30C910D72B2}" hidden="false" name="Action: HUD DED/PFLD Data Switch - OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="U" />
+          <delay milliseconds="80" />
+          <key direction="up" value="U" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{4A4CCF14-DE12-42AD-AE22-FD6DA36BAD8E}" hidden="false" name="M1 G25: Cycle: DED / PFL / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{0C227329-0250-497C-A3A5-592A57247651}" hidden="false" name="M1 G26: ICP Data Control Switch - UP" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F11" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F11" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{492EE488-C9D4-484D-90B1-5BDFDDABA4ED}" hidden="false" name="M1 G27: ICP Data Control Switch - SEQ" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="A" />
+          <delay milliseconds="80" />
+          <key direction="up" value="A" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{E6074E1C-356B-482C-8AF5-20C80E8D56BC}" hidden="false" name="M1 G28: ICP Data Control Switch - DOWN" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="B" />
+          <delay milliseconds="80" />
+          <key direction="up" value="B" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{EDC05896-D852-4E08-B414-571B8E6DECBA}" hidden="false" name="M1 G29: ICP Data Control Switch - RET" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="C" />
+          <delay milliseconds="80" />
+          <key direction="up" value="C" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{066A1031-B1BE-48BA-BFE5-63F9F525E157}" hidden="false" name="Action: HUD Flightpath Marker Switch - ATT/FPM" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="G" />
+          <delay milliseconds="80" />
+          <key direction="up" value="G" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{88CB3487-8E88-4DAE-98B8-758013C2A795}" hidden="false" name="Action: HUD Flightpath Marker Switch - FPM" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="H" />
+          <delay milliseconds="80" />
+          <key direction="up" value="H" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{217B000E-0B7D-463D-BF72-D0B32FC8CE5E}" hidden="false" name="Action: HUD Flightpath Marker Switch - OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="I" />
+          <delay milliseconds="80" />
+          <key direction="up" value="I" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{D7C873FE-08C6-4FBF-A2D7-1FBDF04585BD}" hidden="false" name="M2 G1: Cycle: ATT/FPM / FPM / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{F0A10D2A-6624-4B2E-AF0C-3F30BC17F00E}" hidden="false" name="Action: HUD Velocity Switch - CAS" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="J" />
+          <delay milliseconds="80" />
+          <key direction="up" value="J" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{77613989-7340-44D2-8F6C-E95B4D3BF83C}" hidden="false" name="Action: HUD Velocity Switch - TAS" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="K" />
+          <delay milliseconds="80" />
+          <key direction="up" value="K" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{69B759E7-A7CF-411F-AB1B-1E83A1DF157C}" hidden="false" name="Action: HUD Velocity Switch - GND SPD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="L" />
+          <delay milliseconds="80" />
+          <key direction="up" value="L" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{C0AFD9C6-886F-45F5-AFE9-A7CEB17FA9C1}" hidden="false" name="M2 G2: Cycle: CAS / TAS / GND SPD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{253A425E-A938-432F-800D-114276DE64CC}" hidden="false" name="M2 G3: PROGRAM Knob - CW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="D" />
+          <delay milliseconds="80" />
+          <key direction="up" value="D" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{D3723CCD-1C2A-482F-BF9B-988D091CC9EF}" hidden="false" name="M2 G4: MODE Knob - CW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="E" />
+          <delay milliseconds="80" />
+          <key direction="up" value="E" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{F4C41125-74A1-4251-BF90-8C83D0871ECE}" hidden="false" name="M2 G5: INS Knob - CW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="F" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{76E3065B-D900-452E-A84F-A6E624DE944F}" hidden="false" name="M2 G6: Unavailable: BMS bomb single-release shortcut; use SMS" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{B44998C2-1C33-475B-8965-46C7FB7755CB}" hidden="false" name="Action: LANDING TAXI LIGHTS Switch - OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="V" />
+          <delay milliseconds="80" />
+          <key direction="up" value="V" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{AADC2EF4-CF3B-4976-B68B-A981AEA6D46C}" hidden="false" name="Action: LANDING TAXI LIGHTS Switch - TAXI" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="W" />
+          <delay milliseconds="80" />
+          <key direction="up" value="W" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{6F6F5B85-C306-4D6D-AA0B-56BDAF3AE9AE}" hidden="false" name="Action: LANDING TAXI LIGHTS Switch - LANDING" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="X" />
+          <delay milliseconds="80" />
+          <key direction="up" value="X" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{11CBEC54-52F3-4195-996A-C2A02BBFFC7A}" hidden="false" name="M2 G7: Cycle: OFF / TAXI / LANDING" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{9E5E7930-A507-428A-AE70-829549228E7F}" hidden="false" name="M2 G8: Cycle: ATT/FPM / FPM / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{A3480D60-0AD4-45B3-99BF-A1A59601A030}" hidden="false" name="Action: HUD Altitude Switch - BARO" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="M" />
+          <delay milliseconds="80" />
+          <key direction="up" value="M" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{DE61105F-A86A-445C-9C37-C0E169129820}" hidden="false" name="Action: HUD Altitude Switch - RADAR" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="N" />
+          <delay milliseconds="80" />
+          <key direction="up" value="N" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{9F39F625-5E45-4CC7-9C18-E04ADA66DEE3}" hidden="false" name="Action: HUD Altitude Switch - AUTO" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="O" />
+          <delay milliseconds="80" />
+          <key direction="up" value="O" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{F0DF71DF-63C1-438B-B206-7A7FBECCEF4A}" hidden="false" name="M2 G9: Cycle: BARO / RADAR / AUTO" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{B3805EB2-04EB-4D76-9FA9-3D9E1C75432D}" hidden="false" name="M2 G10: PROGRAM Knob - CCW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="G" />
+          <delay milliseconds="80" />
+          <key direction="up" value="G" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{21A67D57-10C9-4B31-AC97-24A5FC68DE0D}" hidden="false" name="M2 G11: MODE Knob - CCW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="H" />
+          <delay milliseconds="80" />
+          <key direction="up" value="H" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{019C09E6-CF79-4CCE-8E99-2052D1871F99}" hidden="false" name="M2 G12: INS Knob - CCW" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="I" />
+          <delay milliseconds="80" />
+          <key direction="up" value="I" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{6F02E8A6-A01F-4B25-AD12-4C468CD8F17F}" hidden="false" name="M2 G13: Unavailable: BMS bomb pair-release shortcut; use SMS" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{6FF0B591-C142-4857-8E7E-87CC26DAE296}" hidden="false" name="Action: PRIMARY INST PNL BRT Knob - CW/Increase" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="Y" />
+          <delay milliseconds="80" />
+          <key direction="up" value="Y" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{B7F0815E-3BCB-4882-807D-7C21EEB9FEAE}" hidden="false" name="Action: PRIMARY INST PNL BRT Knob - CCW/Decrease" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="Z" />
+          <delay milliseconds="80" />
+          <key direction="up" value="Z" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{3E715876-2413-4AA4-A05F-838AC85152CC}" hidden="false" name="M2 G14: Panel lights: tap increases; hold 0.4s then release decreases" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{D94FF0A4-F60E-4EDC-8664-1490866033EC}" hidden="false" name="M2 G15: RDR ALT Switch - RDR ALT" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="J" />
+          <delay milliseconds="80" />
+          <key direction="up" value="J" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{8DD18CE8-A0B7-4ABE-9758-63E0E29D8B89}" hidden="false" name="M2 G16: DL Switch - DL/OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="K" />
+          <delay milliseconds="80" />
+          <key direction="up" value="K" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{175AF65C-6DEF-40F2-89AF-9C19B9631D72}" hidden="false" name="M2 G17: Unavailable: legacy FLIR display toggle" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{D13AF130-58E2-4A59-8EFD-AD60BF874A41}" hidden="false" name="M2 G18: Toggle goggles (native shortcut; TQS shift must be off)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="H" />
+          <delay milliseconds="80" />
+          <key direction="up" value="H" />
+          <key direction="up" value="RSHIFT" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{06B544EB-EB95-4E1D-B6FA-538D209A0C90}" hidden="false" name="M2 G19: ICP Priority Function Button - 0(M-SEL)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F1" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F1" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{CD570C64-68EE-4648-9FA9-FE1AB032CD35}" hidden="false" name="M2 G20: Cycle: ATT HOLD / HDG SEL / STRG SEL" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{3CC7176A-BE5E-4437-9574-6797E90EB2E7}" hidden="false" name="M2 G21: Cycle: A/P OFF / ALT HOLD / ATT HOLD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{D225813D-72B7-4450-83BF-5B589464C247}" hidden="false" name="M2 G22: RWR Indicator Control HANDOFF Button" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="L" />
+          <delay milliseconds="80" />
+          <key direction="up" value="L" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{F7E4ED86-BC95-4858-A990-B04DCFEB316B}" hidden="false" name="M2 G23: ICP DED Increment/Decrement Switch - Increment" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F8" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F8" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{D068205B-0342-44FC-AD78-C9BA0FEFA527}" hidden="false" name="M2 G24: ICP DED Increment/Decrement Switch - Decrement" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="F10" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F10" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{474DF6FF-81BE-47F6-9A4C-60F76DD76D08}" hidden="false" name="M2 G25: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{C5D51DCB-C446-4C57-A3C9-D9EE8DF49BB3}" hidden="false" name="M2 G26: HDG Set Knob - CW/Increase" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="M" />
+          <delay milliseconds="80" />
+          <key direction="up" value="M" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{A6C16BBB-1472-49B1-A085-348A43D52DE8}" hidden="false" name="M2 G27: CRS Set / Brightness Control Knob - CW/Increase" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="N" />
+          <delay milliseconds="80" />
+          <key direction="up" value="N" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{2FEB45F7-BAD3-49AF-9E31-4BF7BBF56BE2}" hidden="false" name="M2 G28: HDG Set Knob - CCW/Decrease" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="P" />
+          <delay milliseconds="80" />
+          <key direction="up" value="P" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{E5EDB3E2-4027-471A-8DBB-09162B05F739}" hidden="false" name="M2 G29: CRS Set / Brightness Control Knob - CCW/Decrease" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="Q" />
+          <delay milliseconds="80" />
+          <key direction="up" value="Q" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{8DD4BBF9-3934-441E-BB7E-A5362F6022AF}" hidden="false" name="M3 G1: RWR Indicator Control POWER Button - Depressed/Released" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="S" />
+          <delay milliseconds="80" />
+          <key direction="up" value="S" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{9BFF49D2-6DF8-492C-B44E-31DDCB51ED1A}" hidden="false" name="M3 G2: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{E489A895-23FE-4DF9-A514-6DCBAB2AB39E}" hidden="false" name="M3 G3: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{D519EDD9-3320-49E9-80BC-593AF6C3EF3E}" hidden="false" name="M3 G4: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{C20F4CD6-E5FB-49A6-9F03-297DDE93F741}" hidden="false" name="M3 G5: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{EB0E7C3A-8331-4C9D-A23F-458A6B01A78D}" hidden="false" name="M3 G6: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{D9C507BB-2700-416E-9F04-DB695EF49B2B}" hidden="false" name="M3 G7: Unavailable: BMS load cockpit defaults" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{0AB2BFF8-269C-4178-B1D2-A416DC7BCC9D}" hidden="false" name="M3 G8: Unavailable: BMS terrain-following autopilot" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{2F357F60-3E76-43C4-A959-9F5CE9AF928C}" hidden="false" name="M3 G9: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{FC93AF30-7AB8-49F7-A163-689F7CE65A52}" hidden="false" name="M3 G10: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{F95BB1E0-EEAD-4158-A1E2-D55F38BB12C4}" hidden="false" name="M3 G11: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{7C9E00D1-B43A-414F-AB5C-3FC5C1BFDCE9}" hidden="false" name="M3 G12: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{9A9515CB-A791-4246-922F-7EB5A3D7FB96}" hidden="false" name="M3 G13: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{B6A1FE2E-DA52-4C69-A1CA-6D8EBD5DB691}" hidden="false" name="M3 G14: Unavailable: BMS save cockpit defaults" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{ED54D60F-5BED-4103-93E0-950F324DA10C}" hidden="false" name="M3 G15: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{887C09EA-BC92-458F-BDA0-F8C3CDAAFAC3}" hidden="false" name="M3 G16: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{28005BAE-AC0C-4E1C-ABF6-3D7B326B15C7}" hidden="false" name="M3 G17: Cycle: CAS / TAS / GND SPD" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{0763C973-4B09-4090-996C-7AA851A2D6F3}" hidden="false" name="Action: HUD Scales Switch - VV/VAH" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="P" />
+          <delay milliseconds="80" />
+          <key direction="up" value="P" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{C068E78A-9454-460B-B4B1-AB5746C5F66D}" hidden="false" name="Action: HUD Scales Switch - VAH" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="Q" />
+          <delay milliseconds="80" />
+          <key direction="up" value="Q" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{E59F6062-70D0-4504-87E2-2A9E220648AF}" hidden="false" name="Action: HUD Scales Switch - OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="R" />
+          <delay milliseconds="80" />
+          <key direction="up" value="R" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{B0F0BEB9-8328-49A6-9DF7-6E0E6A568C1E}" hidden="false" name="M3 G18: Cycle: VV/VAH / VAH / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{262AB1CA-1AA5-46F9-8A51-C33097990019}" hidden="false" name="M3 G19: Cycle: ATT/FPM / FPM / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{4715DC31-210E-4873-AC36-AEE27F76CC0D}" hidden="false" name="M3 G20: AWACS Declare: open UHF menu, select AWACS/Declare manually" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="0" />
+          <delay milliseconds="80" />
+          <key direction="up" value="0" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{0C23B83A-0BF3-462E-AD19-46D5A3AD5B60}" hidden="false" name="M3 G21: Cycle: ATT/FPM / FPM / OFF" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{25174313-24E8-4715-BFBA-D2F3210B98CF}" hidden="false" name="M3 G22: Kneeboard Next Page" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="RCTRL" />
+          <key direction="down" value="RALT" />
+          <key direction="down" value="RSHIFT" />
+          <key direction="down" value="T" />
+          <delay milliseconds="80" />
+          <key direction="up" value="T" />
+          <key direction="up" value="RSHIFT" />
+          <key direction="up" value="RALT" />
+          <key direction="up" value="RCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{13E51F56-B923-4762-A4A6-601410F601D8}" hidden="false" name="M3 G23: TrackIR pause" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="F9" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F9" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{15A44ADA-3AED-40DA-A464-30547E3E372E}" hidden="false" name="M3 G24: TrackIR center" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="F12" />
+          <delay milliseconds="80" />
+          <key direction="up" value="F12" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{62295412-EDDF-40F5-81B4-1DB9A7568118}" hidden="false" name="M3 G25: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{A9AED06A-D745-4539-9CE7-FF221599EC2E}" hidden="false" name="M3 G26: ICP Priority Function Button - 8/S(FIX)" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <key direction="down" value="LCTRL" />
+          <key direction="down" value="LALT" />
+          <key direction="down" value="LSHIFT" />
+          <key direction="down" value="8" />
+          <delay milliseconds="80" />
+          <key direction="up" value="8" />
+          <key direction="up" value="LSHIFT" />
+          <key direction="up" value="LALT" />
+          <key direction="up" value="LCTRL" />
+          <delay milliseconds="80" />
+        </multikey>
+      </macro>
+      <macro guid="{7C2CCCEE-DB26-48C6-A42A-DCDA0E515E80}" hidden="false" name="M3 G27: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{08D4FC56-D851-4224-ADAE-DD194BC9150E}" hidden="false" name="M3 G28: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+      <macro guid="{7E7FFB00-51CB-4505-BC14-EC98A459B77A}" hidden="false" name="M3 G29: Unused" color="4278215935">
+        <multikey xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/MultiKey">
+          <delay milliseconds="1" />
+        </multikey>
+      </macro>
+    </macros>
+    <assignments devicecategory="Logitech.Gaming.LeftHandedController">
+      <assignment macroguid="{F0421CC5-7CA1-4F04-8356-CAA33A11ACCE}" original="false" backup="false" shiftstate="1" contextid="G1" />
+      <assignment macroguid="{C96ED70F-5123-4761-8517-ACC8A52F6652}" original="false" backup="false" shiftstate="1" contextid="G2" />
+      <assignment macroguid="{619B62E9-03D7-49E7-97FC-1341C0619B0E}" original="false" backup="false" shiftstate="1" contextid="G3" />
+      <assignment macroguid="{809A00B8-8C90-4F13-BB1E-760579E5EE05}" original="false" backup="false" shiftstate="1" contextid="G4" />
+      <assignment macroguid="{04EE9DE5-2B37-409A-9FF1-95A074AE5405}" original="false" backup="false" shiftstate="1" contextid="G5" />
+      <assignment macroguid="{BB23767B-298F-42AE-90B3-3E19ACC8F4D9}" original="false" backup="false" shiftstate="1" contextid="G6" />
+      <assignment macroguid="{2F62CD3A-5678-45F4-8E1E-7812C912B807}" original="false" backup="false" shiftstate="1" contextid="G7" />
+      <assignment macroguid="{A6DC92F1-F81C-4868-93B4-F3F4EC788F05}" original="false" backup="false" shiftstate="1" contextid="G8" />
+      <assignment macroguid="{963D6BA1-873E-4D7B-9451-86BED872BF7F}" original="false" backup="false" shiftstate="1" contextid="G9" />
+      <assignment macroguid="{83C9C698-E3BC-4F5B-BF9A-CD8EFA1E674B}" original="false" backup="false" shiftstate="1" contextid="G10" />
+      <assignment macroguid="{32294CB5-1C45-4459-956C-C665FD825C90}" original="false" backup="false" shiftstate="1" contextid="G11" />
+      <assignment macroguid="{037B0313-2BB7-41F7-B3BB-E45B8FC747DC}" original="false" backup="false" shiftstate="1" contextid="G12" />
+      <assignment macroguid="{2D8260F6-3FFC-476D-BCD1-803A10393B36}" original="false" backup="false" shiftstate="1" contextid="G13" />
+      <assignment macroguid="{A31B6AF3-0B61-4579-8C4D-0951034C7566}" original="false" backup="false" shiftstate="1" contextid="G14" />
+      <assignment macroguid="{A553C361-0118-4330-96D7-AD14DB6AB625}" original="false" backup="false" shiftstate="1" contextid="G15" />
+      <assignment macroguid="{C8F9B26D-5B4B-4E19-BDCD-8FE424079F83}" original="false" backup="false" shiftstate="1" contextid="G16" />
+      <assignment macroguid="{A2829927-112B-4ABC-824D-244AD72ABB36}" original="false" backup="false" shiftstate="1" contextid="G17" />
+      <assignment macroguid="{B1991E3D-6F55-434A-9A9B-A796B97DD250}" original="false" backup="false" shiftstate="1" contextid="G18" />
+      <assignment macroguid="{C7612732-1D86-4CE5-9681-693928BDE76E}" original="false" backup="false" shiftstate="1" contextid="G19" />
+      <assignment macroguid="{29CB4137-1DC0-463C-9A1D-0344FE4075E2}" original="false" backup="false" shiftstate="1" contextid="G20" />
+      <assignment macroguid="{FAD29364-4715-4DDB-A958-14F9ED14B7AD}" original="false" backup="false" shiftstate="1" contextid="G21" />
+      <assignment macroguid="{A8168081-5CEB-4616-BCA3-5E0E0C287F0F}" original="false" backup="false" shiftstate="1" contextid="G22" />
+      <assignment macroguid="{CB519DAB-93DD-4261-A6D6-B08D6949AF43}" original="false" backup="false" shiftstate="1" contextid="G23" />
+      <assignment macroguid="{18E94FA2-C625-4C7F-BDF2-35529F4BD4CF}" original="false" backup="false" shiftstate="1" contextid="G24" />
+      <assignment macroguid="{4A4CCF14-DE12-42AD-AE22-FD6DA36BAD8E}" original="false" backup="false" shiftstate="1" contextid="G25" />
+      <assignment macroguid="{0C227329-0250-497C-A3A5-592A57247651}" original="false" backup="false" shiftstate="1" contextid="G26" />
+      <assignment macroguid="{492EE488-C9D4-484D-90B1-5BDFDDABA4ED}" original="false" backup="false" shiftstate="1" contextid="G27" />
+      <assignment macroguid="{E6074E1C-356B-482C-8AF5-20C80E8D56BC}" original="false" backup="false" shiftstate="1" contextid="G28" />
+      <assignment macroguid="{EDC05896-D852-4E08-B414-571B8E6DECBA}" original="false" backup="false" shiftstate="1" contextid="G29" />
+      <assignment macroguid="{D7C873FE-08C6-4FBF-A2D7-1FBDF04585BD}" original="false" backup="false" shiftstate="2" contextid="G1" />
+      <assignment macroguid="{C0AFD9C6-886F-45F5-AFE9-A7CEB17FA9C1}" original="false" backup="false" shiftstate="2" contextid="G2" />
+      <assignment macroguid="{253A425E-A938-432F-800D-114276DE64CC}" original="false" backup="false" shiftstate="2" contextid="G3" />
+      <assignment macroguid="{D3723CCD-1C2A-482F-BF9B-988D091CC9EF}" original="false" backup="false" shiftstate="2" contextid="G4" />
+      <assignment macroguid="{F4C41125-74A1-4251-BF90-8C83D0871ECE}" original="false" backup="false" shiftstate="2" contextid="G5" />
+      <assignment macroguid="{76E3065B-D900-452E-A84F-A6E624DE944F}" original="false" backup="false" shiftstate="2" contextid="G6" />
+      <assignment macroguid="{11CBEC54-52F3-4195-996A-C2A02BBFFC7A}" original="false" backup="false" shiftstate="2" contextid="G7" />
+      <assignment macroguid="{9E5E7930-A507-428A-AE70-829549228E7F}" original="false" backup="false" shiftstate="2" contextid="G8" />
+      <assignment macroguid="{F0DF71DF-63C1-438B-B206-7A7FBECCEF4A}" original="false" backup="false" shiftstate="2" contextid="G9" />
+      <assignment macroguid="{B3805EB2-04EB-4D76-9FA9-3D9E1C75432D}" original="false" backup="false" shiftstate="2" contextid="G10" />
+      <assignment macroguid="{21A67D57-10C9-4B31-AC97-24A5FC68DE0D}" original="false" backup="false" shiftstate="2" contextid="G11" />
+      <assignment macroguid="{019C09E6-CF79-4CCE-8E99-2052D1871F99}" original="false" backup="false" shiftstate="2" contextid="G12" />
+      <assignment macroguid="{6F02E8A6-A01F-4B25-AD12-4C468CD8F17F}" original="false" backup="false" shiftstate="2" contextid="G13" />
+      <assignment macroguid="{3E715876-2413-4AA4-A05F-838AC85152CC}" original="false" backup="false" shiftstate="2" contextid="G14" />
+      <assignment macroguid="{D94FF0A4-F60E-4EDC-8664-1490866033EC}" original="false" backup="false" shiftstate="2" contextid="G15" />
+      <assignment macroguid="{8DD18CE8-A0B7-4ABE-9758-63E0E29D8B89}" original="false" backup="false" shiftstate="2" contextid="G16" />
+      <assignment macroguid="{175AF65C-6DEF-40F2-89AF-9C19B9631D72}" original="false" backup="false" shiftstate="2" contextid="G17" />
+      <assignment macroguid="{D13AF130-58E2-4A59-8EFD-AD60BF874A41}" original="false" backup="false" shiftstate="2" contextid="G18" />
+      <assignment macroguid="{06B544EB-EB95-4E1D-B6FA-538D209A0C90}" original="false" backup="false" shiftstate="2" contextid="G19" />
+      <assignment macroguid="{CD570C64-68EE-4648-9FA9-FE1AB032CD35}" original="false" backup="false" shiftstate="2" contextid="G20" />
+      <assignment macroguid="{3CC7176A-BE5E-4437-9574-6797E90EB2E7}" original="false" backup="false" shiftstate="2" contextid="G21" />
+      <assignment macroguid="{D225813D-72B7-4450-83BF-5B589464C247}" original="false" backup="false" shiftstate="2" contextid="G22" />
+      <assignment macroguid="{F7E4ED86-BC95-4858-A990-B04DCFEB316B}" original="false" backup="false" shiftstate="2" contextid="G23" />
+      <assignment macroguid="{D068205B-0342-44FC-AD78-C9BA0FEFA527}" original="false" backup="false" shiftstate="2" contextid="G24" />
+      <assignment macroguid="{474DF6FF-81BE-47F6-9A4C-60F76DD76D08}" original="false" backup="false" shiftstate="2" contextid="G25" />
+      <assignment macroguid="{C5D51DCB-C446-4C57-A3C9-D9EE8DF49BB3}" original="false" backup="false" shiftstate="2" contextid="G26" />
+      <assignment macroguid="{A6C16BBB-1472-49B1-A085-348A43D52DE8}" original="false" backup="false" shiftstate="2" contextid="G27" />
+      <assignment macroguid="{2FEB45F7-BAD3-49AF-9E31-4BF7BBF56BE2}" original="false" backup="false" shiftstate="2" contextid="G28" />
+      <assignment macroguid="{E5EDB3E2-4027-471A-8DBB-09162B05F739}" original="false" backup="false" shiftstate="2" contextid="G29" />
+      <assignment macroguid="{8DD4BBF9-3934-441E-BB7E-A5362F6022AF}" original="false" backup="false" shiftstate="3" contextid="G1" />
+      <assignment macroguid="{9BFF49D2-6DF8-492C-B44E-31DDCB51ED1A}" original="false" backup="false" shiftstate="3" contextid="G2" />
+      <assignment macroguid="{E489A895-23FE-4DF9-A514-6DCBAB2AB39E}" original="false" backup="false" shiftstate="3" contextid="G3" />
+      <assignment macroguid="{D519EDD9-3320-49E9-80BC-593AF6C3EF3E}" original="false" backup="false" shiftstate="3" contextid="G4" />
+      <assignment macroguid="{C20F4CD6-E5FB-49A6-9F03-297DDE93F741}" original="false" backup="false" shiftstate="3" contextid="G5" />
+      <assignment macroguid="{EB0E7C3A-8331-4C9D-A23F-458A6B01A78D}" original="false" backup="false" shiftstate="3" contextid="G6" />
+      <assignment macroguid="{D9C507BB-2700-416E-9F04-DB695EF49B2B}" original="false" backup="false" shiftstate="3" contextid="G7" />
+      <assignment macroguid="{0AB2BFF8-269C-4178-B1D2-A416DC7BCC9D}" original="false" backup="false" shiftstate="3" contextid="G8" />
+      <assignment macroguid="{2F357F60-3E76-43C4-A959-9F5CE9AF928C}" original="false" backup="false" shiftstate="3" contextid="G9" />
+      <assignment macroguid="{FC93AF30-7AB8-49F7-A163-689F7CE65A52}" original="false" backup="false" shiftstate="3" contextid="G10" />
+      <assignment macroguid="{F95BB1E0-EEAD-4158-A1E2-D55F38BB12C4}" original="false" backup="false" shiftstate="3" contextid="G11" />
+      <assignment macroguid="{7C9E00D1-B43A-414F-AB5C-3FC5C1BFDCE9}" original="false" backup="false" shiftstate="3" contextid="G12" />
+      <assignment macroguid="{9A9515CB-A791-4246-922F-7EB5A3D7FB96}" original="false" backup="false" shiftstate="3" contextid="G13" />
+      <assignment macroguid="{B6A1FE2E-DA52-4C69-A1CA-6D8EBD5DB691}" original="false" backup="false" shiftstate="3" contextid="G14" />
+      <assignment macroguid="{ED54D60F-5BED-4103-93E0-950F324DA10C}" original="false" backup="false" shiftstate="3" contextid="G15" />
+      <assignment macroguid="{887C09EA-BC92-458F-BDA0-F8C3CDAAFAC3}" original="false" backup="false" shiftstate="3" contextid="G16" />
+      <assignment macroguid="{28005BAE-AC0C-4E1C-ABF6-3D7B326B15C7}" original="false" backup="false" shiftstate="3" contextid="G17" />
+      <assignment macroguid="{B0F0BEB9-8328-49A6-9DF7-6E0E6A568C1E}" original="false" backup="false" shiftstate="3" contextid="G18" />
+      <assignment macroguid="{262AB1CA-1AA5-46F9-8A51-C33097990019}" original="false" backup="false" shiftstate="3" contextid="G19" />
+      <assignment macroguid="{4715DC31-210E-4873-AC36-AEE27F76CC0D}" original="false" backup="false" shiftstate="3" contextid="G20" />
+      <assignment macroguid="{0C23B83A-0BF3-462E-AD19-46D5A3AD5B60}" original="false" backup="false" shiftstate="3" contextid="G21" />
+      <assignment macroguid="{25174313-24E8-4715-BFBA-D2F3210B98CF}" original="false" backup="false" shiftstate="3" contextid="G22" />
+      <assignment macroguid="{13E51F56-B923-4762-A4A6-601410F601D8}" original="false" backup="false" shiftstate="3" contextid="G23" />
+      <assignment macroguid="{15A44ADA-3AED-40DA-A464-30547E3E372E}" original="false" backup="false" shiftstate="3" contextid="G24" />
+      <assignment macroguid="{62295412-EDDF-40F5-81B4-1DB9A7568118}" original="false" backup="false" shiftstate="3" contextid="G25" />
+      <assignment macroguid="{A9AED06A-D745-4539-9CE7-FF221599EC2E}" original="false" backup="false" shiftstate="3" contextid="G26" />
+      <assignment macroguid="{7C2CCCEE-DB26-48C6-A42A-DCDA0E515E80}" original="false" backup="false" shiftstate="3" contextid="G27" />
+      <assignment macroguid="{08D4FC56-D851-4224-ADAE-DD194BC9150E}" original="false" backup="false" shiftstate="3" contextid="G28" />
+      <assignment macroguid="{7E7FFB00-51CB-4505-BC14-EC98A459B77A}" original="false" backup="false" shiftstate="3" contextid="G29" />
+    </assignments>
+    <backlight devicemodel="Logitech.Gaming.LeftHandedController.G13">
+      <mode shiftstate="1" color="#acacac" />
+      <mode shiftstate="2" color="#ffffff" />
+      <mode shiftstate="3" color="#646464" />
+    </backlight>
+    <script>-- DCS explicit-detent cycles; shared positions use the same sequence counter.
+-- No cockpit telemetry: counters reset on profile activation. First press selects
+-- the first listed detent; watching the cockpit switch remains authoritative.
+local actions = {["1:20"]={["id"]=1,["names"]={"Action: Autopilot ROLL Switch - ATT HOLD","Action: Autopilot ROLL Switch - HDG SEL","Action: Autopilot ROLL Switch - STRG SEL"}},["1:21"]={["id"]=2,["names"]={"Action: Autopilot PITCH Switch - A/P OFF","Action: Autopilot PITCH Switch - ALT HOLD","Action: Autopilot PITCH Switch - ATT HOLD"}},["1:25"]={["id"]=3,["names"]={"Action: HUD DED/PFLD Data Switch - DED","Action: HUD DED/PFLD Data Switch - PFL","Action: HUD DED/PFLD Data Switch - OFF"}},["2:1"]={["id"]=4,["names"]={"Action: HUD Flightpath Marker Switch - ATT/FPM","Action: HUD Flightpath Marker Switch - FPM","Action: HUD Flightpath Marker Switch - OFF"}},["2:2"]={["id"]=5,["names"]={"Action: HUD Velocity Switch - CAS","Action: HUD Velocity Switch - TAS","Action: HUD Velocity Switch - GND SPD"}},["2:7"]={["id"]=6,["names"]={"Action: LANDING TAXI LIGHTS Switch - OFF","Action: LANDING TAXI LIGHTS Switch - TAXI","Action: LANDING TAXI LIGHTS Switch - LANDING"}},["2:8"]={["id"]=4,["names"]={"Action: HUD Flightpath Marker Switch - ATT/FPM","Action: HUD Flightpath Marker Switch - FPM","Action: HUD Flightpath Marker Switch - OFF"}},["2:9"]={["id"]=7,["names"]={"Action: HUD Altitude Switch - BARO","Action: HUD Altitude Switch - RADAR","Action: HUD Altitude Switch - AUTO"}},["2:14"]={["tap"]="Action: PRIMARY INST PNL BRT Knob - CW/Increase",["hold"]="Action: PRIMARY INST PNL BRT Knob - CCW/Decrease"},["2:20"]={["id"]=1,["names"]={"Action: Autopilot ROLL Switch - ATT HOLD","Action: Autopilot ROLL Switch - HDG SEL","Action: Autopilot ROLL Switch - STRG SEL"}},["2:21"]={["id"]=2,["names"]={"Action: Autopilot PITCH Switch - A/P OFF","Action: Autopilot PITCH Switch - ALT HOLD","Action: Autopilot PITCH Switch - ATT HOLD"}},["3:17"]={["id"]=5,["names"]={"Action: HUD Velocity Switch - CAS","Action: HUD Velocity Switch - TAS","Action: HUD Velocity Switch - GND SPD"}},["3:18"]={["id"]=8,["names"]={"Action: HUD Scales Switch - VV/VAH","Action: HUD Scales Switch - VAH","Action: HUD Scales Switch - OFF"}},["3:19"]={["id"]=4,["names"]={"Action: HUD Flightpath Marker Switch - ATT/FPM","Action: HUD Flightpath Marker Switch - FPM","Action: HUD Flightpath Marker Switch - OFF"}},["3:21"]={["id"]=4,["names"]={"Action: HUD Flightpath Marker Switch - ATT/FPM","Action: HUD Flightpath Marker Switch - FPM","Action: HUD Flightpath Marker Switch - OFF"}}}
+local counters, pending = {}, {}
+function OnEvent(event, arg, family)
+  if event == "PROFILE_ACTIVATED" or event == "PROFILE_DEACTIVATED" then
+    AbortMacro()
+    counters, pending = {}, {}
+    return
+  end
+  if family ~= "lhc" then return end
+  if event == "G_RELEASED" then
+    local p = pending[arg]
+    if p then
+      pending[arg] = nil
+      PlayMacro(GetRunningTime() - p.time &gt;= 400 and p.action.hold or p.action.tap)
+      Sleep(170)
+    end
+    return
+  end
+  if event ~= "G_PRESSED" then return end
+  local a = actions[tostring(GetMKeyState("lhc")) .. ":" .. tostring(arg)]
+  if not a then return end
+  if a.tap then
+    pending[arg] = {time=GetRunningTime(), action=a}
+  else
+    local n = ((counters[a.id] or 0) % #a.names) + 1
+    counters[a.id] = n
+    PlayMacro(a.names[n])
+    Sleep(170) -- PlayMacro drops a different macro while one is still playing.
+  end
+end</script>
+  </profile>
+</profiles>

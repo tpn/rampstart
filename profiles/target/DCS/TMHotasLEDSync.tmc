@@ -1,0 +1,289 @@
+// RampStart adaptation of TMHotasLEDSync, 2026-11-30. See ../NOTICE.md and ../COPYING.
+/*-------------------------------------------------------------------------------
+  --
+  -- TMHotasLEDSync.tmc
+  --
+  -- Use at own risk without warranty.
+  --
+  -- Target script to set the state of LEDs on Thrustmaster Warthog,
+  -- Viper Mission Pack and Viper Panel devices.
+  --
+  -- Receives TCP packets on port 29914 that indicate the state for
+  -- various lamps and console lighting of a variety of aircraft.
+  --
+  -- Author: slughead
+  -- Date: 26/07/2026
+  --
+  ------------------------------------------------------------------------------*/
+
+define DEBUG 0
+
+include "target.tmh"
+include "target_version_check.tmh"
+include "aircraft_utils.tmh"
+include "led_utils.tmh"
+include "a-10c_led_utils.tmh"
+include "f-16c_led_utils.tmh"
+include "fa-18c_hornet_led_utils.tmh"
+include "jf-17_led_utils.tmh"
+
+define VERSION "2.0.0 + RampStart native coordinator 1.2"
+int aircraft = AIRCRAFT_UNDEFINED;
+include "native_coordinator.tmh"
+
+int main()
+{
+    printf( "\xaTMHotasLEDSync v%s\xa\xa", VERSION );
+
+    if (!check_target_version()) return 1;
+
+    // Native input stays enabled on stick, TQS and both MFDs.
+    Configure(&Throttle, MODE_EXCLUDED);
+    Configure(&Joystick, MODE_KEEPENABLED);
+    Configure(&JoystickF18, MODE_EXCLUDED);
+    Configure(&LMFD, MODE_KEEPENABLED);
+    Configure(&RMFD, MODE_KEEPENABLED);
+    Configure(&HCougar, MODE_EXCLUDED);
+    Configure(&T16000, MODE_EXCLUDED);
+    Configure(&T16000L, MODE_EXCLUDED);
+    Configure(&TWCSThrottle, MODE_EXCLUDED);
+    Configure(&TFRPRudder, MODE_EXCLUDED);
+    Configure(&TFRPHARudder, MODE_EXCLUDED);
+    Configure(&A320Pilot, MODE_EXCLUDED);
+    Configure(&A320Copilot, MODE_EXCLUDED);
+    Configure(&TCAQuadrant12, MODE_EXCLUDED);
+    Configure(&TCAQuadrant34, MODE_EXCLUDED);
+    Configure(&TCAQBoeing12, MODE_EXCLUDED);
+    Configure(&TCAQBoeing34, MODE_EXCLUDED);
+    Configure(&TCAYokeBoeing, MODE_EXCLUDED);
+    Configure(&ViperTQS, MODE_KEEPENABLED);
+    Configure(&ViperBBox, MODE_EXCLUDED);
+    Configure(&TCASidestickXPilot, MODE_EXCLUDED);
+    Configure(&TCASidestickXCopilot, MODE_EXCLUDED);
+    Configure(&FarmStickRight, MODE_EXCLUDED);
+    Configure(&FarmStickLeft, MODE_EXCLUDED);
+    Configure(&AVA_F16, MODE_EXCLUDED);
+    Configure(&AVA_F16L, MODE_EXCLUDED);
+    Configure(&AVA_F18, MODE_EXCLUDED);
+    Configure(&AVA_F18L, MODE_EXCLUDED);
+    Configure(&AVA_SolR, MODE_EXCLUDED);
+    Configure(&AVA_SolRL, MODE_EXCLUDED);
+    Configure(&AVA_Airbus, MODE_EXCLUDED);
+    Configure(&AVA_AirbusL, MODE_EXCLUDED);
+    Configure(&Sol_F16, MODE_EXCLUDED);
+    Configure(&Sol_F16L, MODE_EXCLUDED);
+    Configure(&Sol_F18, MODE_EXCLUDED);
+    Configure(&Sol_F18L, MODE_EXCLUDED);
+    Configure(&Sol_SolR, MODE_EXCLUDED);
+    Configure(&Sol_SolRL, MODE_EXCLUDED);
+    Configure(&Sol_Airbus, MODE_EXCLUDED);
+    Configure(&Sol_AirbusL, MODE_EXCLUDED);
+    Configure(&FarmStickXboxRight, MODE_EXCLUDED);
+    Configure(&FarmStickXboxLeft, MODE_EXCLUDED);
+    Configure(&FarmStickPSRight, MODE_EXCLUDED);
+    Configure(&FarmStickPSLeft, MODE_EXCLUDED);
+    Configure(&Sol_Throttle, MODE_EXCLUDED);
+    Configure(&Dragonfly_SolR, MODE_EXCLUDED);
+    Configure(&Dragonfly_SolRL, MODE_EXCLUDED);
+    Configure(&Dragonfly_F16, MODE_EXCLUDED);
+    Configure(&Dragonfly_F16L, MODE_EXCLUDED);
+    Configure(&Dragonfly_F18, MODE_EXCLUDED);
+    Configure(&Dragonfly_F18L, MODE_EXCLUDED);
+    Configure(&Dragonfly_Airbus, MODE_EXCLUDED);
+    Configure(&Dragonfly_AirbusL, MODE_EXCLUDED);
+
+    // Blank line, a separator row, then another blank line - clearly marks
+    // where our own startup output ends and TARGET's own Init() output
+    // (device enumeration etc.) begins.
+    printf("\xa============================================================\xa\xa");
+
+    if(Init(&EventHandle, CREATE_KEYBOARD)) return 1;
+
+    // Neither Viper device resolved to anything usable. This is also the
+    // normal, silent state for a Warthog-only user who's never owned a
+    // Viper Mission Pack/Panel at all, so this is deliberately worded as
+    // conditional ("if you have one connected") rather than an assertion
+    // that something is broken - it's only actionable for someone who does
+    // have the hardware but isn't seeing it work.
+    if (&ViperTQS == &joy0 & &ViperBBox == &joy0)
+    {
+        printf("\xa============================================================\xa");
+        printf("If you have a Viper Mission Pack or Viper Panel connected but\xa");
+        printf("its LEDs aren't working, TARGET may have failed to associate\xa");
+        printf("its USB filter driver with it - a TARGET/Windows driver issue,\xa");
+        printf("not a fault in this script. Look above for a line reading\xa");
+        printf("\"Error: (internal) cannot associate a filter...\" to confirm.\xa");
+        printf("\xaTry this first:\xa");
+        printf("  1. Unplug the device, then plug it back in.\xa");
+        printf("  2. Run this script again.\xa");
+        printf("\xaIf that doesn't help, see the \"Known Issues\" section of the\xa");
+        printf("TMHotasLEDSync README for further steps.\xa");
+        printf("============================================================\xa\xa");
+    }
+
+    RegisterGameCallback(29914, &TCPCallback); // attach TCPCallback procedure to TCP port 29914
+
+    SetKBRate(32, 50);
+    SetKBLayout(KB_ENG);
+    SetShiftButton(0, 0, 0, 0, 0, 0);
+
+    reset_leds();
+    coordinator_reset();
+
+    start_led_flash_event_loop();
+
+    // TARGET prints its own "main returned 0" line right after main()
+    // returns, so this can't just be printed here - it would appear before
+    // that, not after. DeferCall schedules it for the next event loop tick
+    // instead, which runs after main() has already returned.
+    DeferCall(10, &print_ready_banner, 0);
+}
+
+int print_ready_banner(int unused)
+{
+    printf("\xa============================================================\xa\xa");
+    printf("Script initialisation complete. Waiting to establish connection.\xa");
+}
+
+int EventHandle(int type, alias o, int x)
+{
+    // No DefaultMapping: axes and ordinary buttons stay exclusively native.
+    if (&o == &ViperTQS) coordinator_button(x, o[x]);
+    return 0;
+}
+
+int TCPCallback(int buf, int size)
+{
+    int i;
+    int next_aircraft;
+
+    if (size < 1 | size > 65533) return 0;
+    char version; Dim(&version, 25);
+
+    char packet;
+    Map(&packet, buf); Dim(&packet, size);
+
+    // Validate lengths before indexing the type byte or copying a string.
+    if (packet[0] == 'v' & (size < 2 | size > 26)) return 0;
+    if (packet[0] == 'm' & (size < 2 | size > 64)) return 0;
+    if (packet[0] == 'u') {
+        if (!valid_lamp_fields(&packet, size)) return 0;
+    }
+    char packet_string;
+    // TARGET owns buf. Terminate a private copy for string operations.
+    Dim(&packet_string, size+1);
+    i = 0;
+    while (i < size) { packet_string[i] = packet[i]; i = i + 1; }
+    packet_string[size] = 0;
+
+    if (DEBUG)
+    {
+        printf("%s : %d bytes received\xa", &packet_string, size);
+        dump_packet_bytes(&packet, size);
+    }
+
+    // Any packet at all - including the 'h' heartbeat below - proves the
+    // sender is still alive; see WIRE_PROTOCOL.md's "Heartbeat /
+    // connection-loss detection" section.
+    reset_watchdog();
+
+    // Restore a held paddle on the first module or status packet after reset.
+    if ((packet[0] == 'm' | packet[0] == 'u') & &ViperTQS != &joy0)
+        coordinator_set_paddle(!!ViperTQS[Q_BTN16]);
+
+    if (packet[0] == 'q') // simulation exit
+    {
+        lights_out();
+        // The hook also sends 'q' while a cockpit device is loading. Its next
+        // status packet can resume the same module without another identity.
+        coordinator_reset();
+
+        // A graceful exit, not a lost connection - don't let the watchdog
+        // report expected silence afterward as a fault. See
+        // disarm_watchdog()'s comment.
+        disarm_watchdog();
+    }
+    else if (packet[0] == 'r') // reset led states
+    {
+        reset_leds();
+    }
+    else if (packet[0] == 'h')
+    {
+        // heartbeat - no payload, nothing to do beyond the reset_watchdog()
+        // call above
+    }
+    else if (packet[0] == 'v')
+    {
+        aircraft = AIRCRAFT_UNDEFINED;
+        coordinator_reset();
+        // packet[1] is a single-character exporter type code (see
+        // WIRE_PROTOCOL.md's "Version handshake" section) - a robust,
+        // explicit field rather than parsing it out of free-text version
+        // string. The rest of the packet is that exporter's own version
+        // number. Both versions are always printed on one line together, so
+        // a pasted console-log snippet from anywhere in a support request
+        // shows the exporter type/version and TMHotasLEDSync version
+        // together, not just whichever one happened to scroll into view.
+        //
+        // Copied manually rather than via strsub() - strsub(dest, src, 2,
+        // strlen(src)-2) was observed dropping the final character of the
+        // version string even though the raw packet bytes (confirmed via
+        // dump_packet_bytes) were complete, so this avoids relying on
+        // whatever strsub's actual semantics are here.
+        i = 0;
+        while (2 + i < size)
+        {
+            version[i] = packet_string[2 + i];
+            i = i + 1;
+        }
+        version[i] = 0;
+
+        if (packet[1] == 'D')
+        {
+            printf("Connected to DCS2Target v%s (TMHotasLEDSync v%s)\xa", &version, VERSION);
+        }
+        else if (packet[1] == 'B')
+        {
+            printf("Connected to BMS2Target v%s (TMHotasLEDSync v%s)\xa", &version, VERSION);
+        }
+        else
+        {
+            printf("Connected to unrecognized exporter type '%c', v%s (TMHotasLEDSync v%s)\xa", packet[1], &version, VERSION);
+        }
+    }
+    else if (packet[0] == 'm')
+    {
+        // stop any LED left flashing by the previous aircraft - the new
+        // aircraft's status handler may never touch that LED again
+        stop_all_flashing();
+
+        // Force the gear-handle flash to be resent on the next status update
+        // even if the handle value is unchanged from before the switch -
+        // otherwise these aircraft's own "only resend on change" guards would
+        // never notice stop_all_flashing() just turned it off above.
+        a_10c_landing_gear_handle_previous_state = -1;
+        fa_18c_landing_gear_handle_previous_state = -1;
+
+        // read the aircraft type
+        next_aircraft = get_aircraft( &packet_string );
+        if (next_aircraft != aircraft) coordinator_mode_step = 0;
+        aircraft = next_aircraft;
+        if (aircraft == AIRCRAFT_UNDEFINED)
+        {
+            warthog_lights_on();
+        }
+    }
+    else if (packet[0] == 'u') // update status of lamps
+    {
+        // Tag-value protocol (see WIRE_PROTOCOL.md) - packets are variable
+        // length now (only changed fields are sent), so handlers need to know
+        // where the buffer actually ends.
+        if (aircraft == F_16C_50)      set_f_16c_led_status( &packet, size );
+        if (aircraft == A_10C)         set_a_10c_led_status( &packet, size );
+        if (aircraft == A_10C_2)       set_a_10c_led_status( &packet, size );
+        // Shared N/L/R/W/B tags drive the same physical gear lights and dual bars.
+        if (aircraft == FA_18C_HORNET) set_f_16c_led_status( &packet, size );
+        if (aircraft == F_14_TOMCAT) set_f_16c_led_status( &packet, size );
+        if (aircraft == JF_17)         set_jf_17_led_status( &packet, size );
+    }
+}

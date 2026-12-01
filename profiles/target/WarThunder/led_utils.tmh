@@ -1,0 +1,497 @@
+// Modified for the RampStart TARGET profile, 2026-11-30. See ../NOTICE.md and ../COPYING.
+/*-------------------------------------------------------------------------------
+  --
+  -- led_utils.tmh
+  --
+  -- Use at own risk without warranty.
+  --
+  -- Utility functions to program the state of LEDs on Thrustmaster Viper
+  -- and Warthog devices.
+  --
+  -- Author: slughead
+  -- Date: 24/07/2026
+  --
+  ------------------------------------------------------------------------------*/
+
+include "viper_defines.tmh"
+include "viper_utils.tmh"
+include "warthog_defines.tmh"
+include "warthog_utils.tmh"
+
+define LED_STATE_OFF      0
+define LED_STATE_ON       1
+define LED_STATE_GREEN    1
+define LED_STATE_RED      2
+define LED_STATE_YELLOW   3
+define LED_STATE_BLUE     4
+define LED_STATE_CYAN     5
+define LED_STATE_MAGENTA  6
+define LED_STATE_WHITE    7
+define LED_STATE_FLASH    8
+
+define FLASH_INTERVAL 200
+
+// Heartbeat watchdog - see WIRE_PROTOCOL.md's "Heartbeat / connection-loss
+// detection" section. Senders ping roughly once a second even when nothing
+// changed, specifically so this receiver can tell "nothing changed" apart
+// from "the sender is gone" (the tag-value protocol only ever sends
+// deltas, so silence alone is ambiguous). Piggybacks the flash loop's own
+// DeferCall tick rather than needing a separate clock/timer API.
+define WATCHDOG_TIMEOUT_TICKS 25   // 25 * FLASH_INTERVAL(200ms) = 5s
+
+// Pause after each LEDV ActKey sent to a Viper device in set_led() - firing
+// them with no yield appears to flood TARGET's command queue, dropping
+// commands. Needed on every LED set, not just the reset_leds() self-test.
+define VIPER_LEDV_COMMAND_DELAY 10
+
+// Sized +1 for the same reason as the last-state caches below: LED ids are
+// 1-based up to MAX_*_LED_ID itself.
+int viper_flash_leds[MAX_VIPER_LED_ID + 1];
+int warthog_flash_leds[MAX_WARTHOG_LED_ID + 1];
+
+// Last state actually sent to each LED, so set_led() can skip re-sending a
+// state the device is already in (aircraft status updates otherwise resend
+// every LED on every packet, even ones that didn't change). -1 means
+// "unknown" (nothing sent yet this boot / since the last reset_leds()), so
+// the first send for a LED always goes through. Sized +1 because LED ids are
+// 1-based up to MAX_*_LED_ID itself (e.g. LED_GEAR_WARNING == MAX_VIPER_LED_ID).
+int viper_led_last_state[MAX_VIPER_LED_ID + 1];
+int warthog_led_last_state[MAX_WARTHOG_LED_ID + 1];
+
+int char_to_int( char c )
+{
+    int result = 0;
+
+    if (c >= '0' | c <= '9')
+    {
+        result = c - '0';
+    }
+
+    return c - '0';
+}
+
+int valid_lamp_fields(alias packet, int size)
+{
+    int idx = 1;
+    int value_end;
+    while (idx < size) {
+        if (idx + 2 > size) return 0;
+        if (packet[idx + 1] < '0' | packet[idx + 1] > '9') return 0;
+        value_end = idx + 2 + packet[idx + 1] - '0';
+        if (value_end > size) return 0;
+        idx = idx + 2;
+        while (idx < value_end) {
+            if (packet[idx] < '0' | packet[idx] > '9') return 0;
+            idx = idx + 1;
+        }
+    }
+    return 1;
+}
+
+// Decodes `len` consecutive digit characters starting at buffer[start] into
+// an integer, e.g. digits_to_int(buffer, 5, 3) reads buffer[5..7] as "075"
+// -> 75. Used for multi-digit tag-value protocol fields (see WIRE_PROTOCOL.md),
+// e.g. the 3-digit speed brake percentage.
+int digits_to_int( alias buffer, int start, int len )
+{
+    int result = 0;
+    int i = 0;
+
+    while (i < len)
+    {
+        result = (result * 10) + char_to_int(buffer[start + i]);
+        i = i + 1;
+    }
+
+    return result;
+}
+
+// Prints every byte of an incoming packet as its raw ordinal value, e.g.
+// "118 68 50 46 48 46 48" for "vD2.0.0". Deliberately not %s: a string print
+// stops at the first embedded 0 byte and can't distinguish "the packet was
+// short" from "the packet was full length but happened to print oddly" -
+// the ordinal dump shows exactly what arrived, byte for byte, regardless.
+int dump_packet_bytes( alias buffer, int size )
+{
+    int i = 0;
+
+    while (i < size)
+    {
+        printf("%d ", buffer[i]);
+        i = i + 1;
+    }
+
+    printf("\xa");
+}
+
+int set_all_viper_leds( int led_state )
+{
+    int viper_device = get_viper_device();
+
+    set_led(viper_device, LED_GEAR_NOSE,         led_state);
+    set_led(viper_device, LED_GEAR_LEFT,         led_state);
+    set_led(viper_device, LED_GEAR_RIGHT,        led_state);
+    set_led(viper_device, LED_GEAR_WARNING,      led_state);
+    set_led(viper_device, LED_RWR_SEARCH,        led_state);
+    set_led(viper_device, LED_RWR_A_POWER,       led_state);
+    // LED_RWR_LOW_ALT_RED deliberately excluded - RED/GREEN are the same
+    // physical two-colour LED, and driving both here would flicker between
+    // colours during this sweep. See reset_leds()/lights_out(), which clear
+    // RED standalone instead.
+    set_led(viper_device, LED_RWR_LOW_ALT_GREEN, led_state);
+    set_led(viper_device, LED_RWR_SYSTEM_POWER,  led_state);
+
+    set_led(viper_device, LED_USER_LEFT_1,       led_state);
+    set_led(viper_device, LED_USER_LEFT_2,       led_state);
+    set_led(viper_device, LED_USER_LEFT_3,       led_state);
+    set_led(viper_device, LED_USER_LEFT_4,       led_state);
+    set_led(viper_device, LED_USER_LEFT_5,       led_state);
+
+    set_led(viper_device, LED_USER_RIGHT_1,      led_state);
+    set_led(viper_device, LED_USER_RIGHT_2,      led_state);
+    set_led(viper_device, LED_USER_RIGHT_3,      led_state);
+    set_led(viper_device, LED_USER_RIGHT_4,      led_state);
+    set_led(viper_device, LED_USER_RIGHT_5,      led_state);
+}
+
+int set_all_warthog_leds( int led_state )
+{
+    set_led(&Throttle, get_tm_warthog_led_id( WH_LED1 ), led_state);
+    set_led(&Throttle, get_tm_warthog_led_id( WH_LED2 ), led_state);
+    set_led(&Throttle, get_tm_warthog_led_id( WH_LED3 ), led_state);
+    set_led(&Throttle, get_tm_warthog_led_id( WH_LED4 ), led_state);
+    set_led(&Throttle, get_tm_warthog_led_id( WH_LED5 ), led_state);
+}
+
+int reset_int_array( alias array, int max_id, int value )
+{
+    int i = 0;
+
+    while (i <= max_id)
+    {
+        array[i] = value;
+        i = i + 1;
+    }
+}
+
+int reset_leds()
+{
+    // Viper Mission Pack or Viper Panel - assuming no one would have both!
+    int viper_device = get_viper_device();
+
+    // So a LED that starts flashing again after this reset always begins on
+    // the OFF phase, rather than wherever handle_flash_cycle()'s perpetual
+    // cycle happened to be.
+    led_next_state = LED_STATE_OFF;
+
+    if (viper_device != &joy0)
+    {
+        // Invalidate the last-sent-state cache first so the on/off self-test
+        // below can't be skipped as a "no-op" by a stale or default cached value.
+        reset_int_array(&viper_led_last_state, MAX_VIPER_LED_ID, -1);
+
+        // LOW ALT RED/GREEN are the same physical two-colour LED - only GREEN
+        // is driven by the on/off self-test below (set_all_viper_leds()) so the
+        // light check doesn't visibly flicker between colours. RED is cleared
+        // separately here, standalone, so it can't be left lit from a previous
+        // session without causing that flicker.
+        set_led(viper_device, LED_RWR_LOW_ALT_RED, LED_STATE_OFF);
+
+        set_all_viper_leds(LED_STATE_OFF);
+        set_all_viper_leds(LED_STATE_ON);
+        Sleep(2000);
+        set_all_viper_leds(LED_STATE_OFF);
+
+        set_led(viper_device, LED_RWR_LOW_ALT_RED, LED_STATE_OFF);
+
+        reset_int_array(&viper_flash_leds, MAX_VIPER_LED_ID, LED_STATE_OFF);
+    }
+
+    // Warthog Throttle
+    if (&Throttle != &joy0)
+    {
+        reset_int_array(&warthog_led_last_state, MAX_WARTHOG_LED_ID, -1);
+
+        set_backlight( 3 );
+
+        set_all_warthog_leds( LED_STATE_OFF );
+        set_all_warthog_leds( LED_STATE_ON );
+        Sleep(2000);
+        set_all_warthog_leds( LED_STATE_OFF );
+
+        set_backlight( 0 );
+
+        reset_int_array(&warthog_flash_leds, MAX_WARTHOG_LED_ID, LED_STATE_OFF);
+    }
+}
+
+int warthog_lights_on()
+{
+    // Warthog Throttle
+    if (&Throttle != &joy0)
+    {
+        set_all_warthog_leds( LED_STATE_ON );
+        set_backlight( 3 );
+    }
+}
+
+int lights_on()
+{
+    int viper_device = get_viper_device();
+    int i = 0;
+
+    if (viper_device != &joy0)
+    {
+        set_all_viper_leds( LED_STATE_ON );
+    }
+
+    warthog_lights_on();
+}
+
+// Turns off any LED still flagged as flashing, e.g. one left running by the
+// previous aircraft's status handler on an aircraft/mission change - a full
+// reset_leds() is too heavy to run on every such change (2s blocking on/off
+// self-test). Goes through set_led() so its dedup cache and flash-array
+// clearing stay consistent, rather than writing the arrays directly.
+int stop_all_flashing()
+{
+    int i;
+    int viper_device = get_viper_device();
+
+    if (viper_device != &joy0)
+    {
+        i = 0;
+        while (i <= MAX_VIPER_LED_ID)
+        {
+            if (viper_flash_leds[i] == LED_STATE_FLASH) set_led(viper_device, i, LED_STATE_OFF);
+            i = i + 1;
+        }
+    }
+
+    if (&Throttle != &joy0)
+    {
+        i = 0;
+        while (i <= MAX_WARTHOG_LED_ID)
+        {
+            if (warthog_flash_leds[i] == LED_STATE_FLASH) set_led(&Throttle, get_tm_warthog_led_id(i), LED_STATE_OFF);
+            i = i + 1;
+        }
+    }
+}
+
+int lights_out()
+{
+    int viper_device = get_viper_device();
+    int i = 0;
+
+    if (viper_device != &joy0)
+    {
+        set_all_viper_leds(LED_STATE_OFF);
+
+        // See reset_leds() - RED is cleared standalone, not as part of the
+        // GREEN-only sweep, to avoid a visible flicker between the two
+        // colours of this shared physical LED.
+        set_led(viper_device, LED_RWR_LOW_ALT_RED, LED_STATE_OFF);
+    }
+
+    // Warthog Throttle
+    if (&Throttle != &joy0)
+    {
+        set_all_warthog_leds( LED_STATE_OFF );
+        set_backlight( 0 );
+    }
+}
+
+// Ticks since the last packet of any kind (see WIRE_PROTOCOL.md's
+// heartbeat section) - incremented once per flash cycle in
+// handle_flash_cycle(), reset to 0 by reset_watchdog() whenever
+// TCPCallback receives anything. watchdog_tripped guards
+// handle_connection_lost() from firing again every cycle once the
+// timeout has already been actioned, until a packet arrives to reset it.
+// watchdog_ever_connected guards it from firing at all before the first
+// packet this script has ever seen - silence while simply waiting for a
+// sim to start isn't a lost connection, and reporting it as one would be
+// a false positive (there was never a connection to lose).
+int watchdog_ticks_since_packet = 0;
+int watchdog_tripped            = 0;
+int watchdog_ever_connected     = 0;
+
+// Called from TCPCallback whenever any packet arrives, including the 'h'
+// heartbeat - keeps the watchdog from tripping while a sender is still
+// alive and talking, whether or not what it's saying changes any LEDs.
+int reset_watchdog()
+{
+    watchdog_ticks_since_packet = 0;
+    watchdog_tripped            = 0;
+    watchdog_ever_connected     = 1;
+}
+
+// Called from TCPCallback's 'q' branch - a graceful sim exit is an
+// expected, deliberate return to "waiting for a sim to (re)connect", not
+// a lost connection, so silence afterward shouldn't be reported as one
+// (same reasoning as watchdog_ever_connected starting false at script
+// startup - see its declaration comment). Re-arms automatically via
+// reset_watchdog() whenever the next packet, of any kind, arrives.
+int disarm_watchdog()
+{
+    watchdog_ever_connected = 0;
+}
+
+// Fires once, the first flash cycle after WATCHDOG_TIMEOUT_TICKS pass with
+// no packet at all - covers both an ungraceful sender crash/disconnect
+// (network drop, force-kill, no time to send 'q') and a user switching
+// from one exporter to the other without restarting this script. Goes
+// dark and forgets the current aircraft so a stray 'u' arriving before a
+// fresh 'v'/'m' handshake can't be misdecoded against the wrong
+// aircraft's tag table.
+int handle_connection_lost()
+{
+    printf("No packet received for %d seconds - connection lost, lights out.\xa", (WATCHDOG_TIMEOUT_TICKS * FLASH_INTERVAL) / 1000);
+
+    lights_out();
+    coordinator_reset();
+    aircraft = AIRCRAFT_UNDEFINED;
+}
+
+int set_backlight( int intensity )
+{
+    ActKey(PULSE+KEYON+LED(&Throttle, LED_INTENSITY, intensity * 51));
+}
+
+// Shared by set_led() and handle_flash_cycle() so the pacing fix below only
+// has to live in one place. Paces every LEDV ActKey sent to a Viper device -
+// firing them with no yield appears to flood TARGET's command queue, dropping
+// commands - and keeps set_led()'s dedup cache in sync for both callers.
+int send_viper_ledv(int device, int led_id, int led_state)
+{
+    ActKey(PULSE+KEYON+LEDV( device, led_id, led_state ));
+    Sleep(VIPER_LEDV_COMMAND_DELAY);
+
+    viper_led_last_state[led_id] = led_state;
+}
+
+// Shared by set_led() and handle_flash_cycle() for the same reason - also
+// keeps set_led()'s dedup cache in sync for both callers. warthog_cache_index
+// is the small 1..MAX_WARTHOG_LED_ID index (see get_tm_warthog_led_cache_index()),
+// not the raw bit-flag led_id used for the ActKey itself.
+int send_warthog_led(int led_id, int warthog_cache_index, int led_state)
+{
+    if (warthog_cache_index != 0) warthog_led_last_state[warthog_cache_index] = led_state;
+
+    if (led_state == LED_STATE_OFF)
+    {
+        ActKey(PULSE+KEYON+LED(&Throttle, LED_ONOFF, LED_CURRENT-led_id));
+    }
+    else
+    {
+        ActKey(PULSE+KEYON+LED(&Throttle, LED_ONOFF, LED_CURRENT+led_id));
+    }
+}
+
+int set_led(int device, int led_id, int led_state)
+{
+    int warthog_cache_index;
+
+    if (device == &ViperTQS | device == &ViperBBox)
+    {
+        if (led_state == LED_STATE_FLASH)
+        {
+            // handle_flash_cycle() drives this LED from here on
+            viper_flash_leds[led_id] = LED_STATE_FLASH;
+            return 0;
+        }
+
+        // stop flashing (no-op if it wasn't) before sending a solid state
+        viper_flash_leds[led_id] = LED_STATE_OFF;
+
+        // skip re-sending a state the device is already known to be in
+        if (viper_led_last_state[led_id] == led_state) return 0;
+
+        send_viper_ledv(device, led_id, led_state);
+    }
+    else if (device == &Throttle)
+    {
+        warthog_cache_index = get_tm_warthog_led_cache_index(led_id);
+
+        if (led_state == LED_STATE_FLASH)
+        {
+            // handle_flash_cycle() drives this LED from here on
+            if (warthog_cache_index != 0) warthog_flash_leds[warthog_cache_index] = LED_STATE_FLASH;
+            return 0;
+        }
+
+        // stop flashing (no-op if it wasn't) before sending a solid state
+        if (warthog_cache_index != 0) warthog_flash_leds[warthog_cache_index] = LED_STATE_OFF;
+
+        // skip re-sending a state the device is already known to be in
+        if (warthog_cache_index != 0 & warthog_led_last_state[warthog_cache_index] == led_state) return 0;
+
+        send_warthog_led(led_id, warthog_cache_index, led_state);
+    }
+}
+
+
+
+
+int led_next_state = LED_STATE_OFF;
+
+int start_led_flash_event_loop()
+{
+    handle_flash_cycle(0);
+}
+
+int handle_flash_cycle(int cycle_num)
+{
+    int led_id;
+    int viper_device = get_viper_device();
+
+    // Independent ifs, not if/else - a Viper device and the Warthog Throttle
+    // can both be connected at once, and both need their flashing LEDs serviced
+    // every tick.
+    if (viper_device != &joy0) // Viper throttle / mission pack
+    {
+        led_id = 0; while (led_id <= MAX_VIPER_LED_ID)
+        {
+            if (viper_flash_leds[led_id] == LED_STATE_FLASH)
+            {
+                send_viper_ledv(viper_device, led_id, led_next_state);
+            }
+
+            led_id = led_id + 1;
+        }
+    }
+
+    if (&Throttle != &joy0) // Warthog Throttle
+    {
+        led_id = 0; while (led_id <= MAX_WARTHOG_LED_ID)
+        {
+            if (warthog_flash_leds[led_id] == LED_STATE_FLASH)
+            {
+                send_warthog_led(get_tm_warthog_led_id(led_id), led_id, led_next_state);
+            }
+
+            led_id = led_id + 1;
+        }
+    }
+
+
+    // set next state of flashing led
+    if (led_next_state == LED_STATE_ON)
+    {
+        led_next_state = LED_STATE_OFF;
+    }
+    else
+    {
+        led_next_state = LED_STATE_ON;
+    }
+
+    watchdog_ticks_since_packet = watchdog_ticks_since_packet + 1;
+    if (watchdog_ever_connected & watchdog_ticks_since_packet >= WATCHDOG_TIMEOUT_TICKS & watchdog_tripped == 0)
+    {
+        watchdog_tripped = 1;
+        handle_connection_lost();
+    }
+
+    // NEXT CYCLE LOOP
+    DeferCall(FLASH_INTERVAL, &handle_flash_cycle, cycle_num + 1);
+}

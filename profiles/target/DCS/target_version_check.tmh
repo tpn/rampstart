@@ -1,0 +1,147 @@
+// Modified for the RampStart TARGET profile, 2026-11-30. See ../NOTICE.md and ../COPYING.
+/*-------------------------------------------------------------------------------
+  --
+  -- target_version_check.tmh
+  --
+  -- Use at own risk without warranty.
+  --
+  -- Warns (and refuses to run) if the installed Thrustmaster TARGET
+  -- software is older than the version this script has actually been
+  -- tested against. TARGET's own script language exposes no way to ask
+  -- the engine for its own version, so this instead reads the Win32 file
+  -- version resource off TARGETGUI.exe (falling back to
+  -- TARGETScriptEditor.exe) - both ship together as part of the same
+  -- TARGET install and have always reported the same version in testing.
+  -- Relative paths rely on the script's working directory being the
+  -- TARGET install root, the same assumption target.tmh's own Init()
+  -- makes for "spawn TargetLEDControl.exe".
+  --
+  -- Author: slughead
+  -- Date: 24/07/2026
+  --
+  ------------------------------------------------------------------------------*/
+
+// Lowest TARGET version this script has actually been run against
+// (3.0.25.603, the version installed and tested against when this check
+// was added). This is a "last verified", not a hard engine requirement -
+// bump it if a newer TARGET release is confirmed to work, or lower it if
+// an older one is confirmed to work too.
+define MIN_TARGET_MAJOR    3
+define MIN_TARGET_MINOR    0
+define MIN_TARGET_BUILD    25
+define MIN_TARGET_REVISION 603
+
+define TARGET_SUPPORT_URL "https://support.thrustmaster.com/"
+
+int version_dll = 0;
+
+// Fixed-size, statically-declared (not Dim'd) so its address can be handed
+// to a real Win32 API that writes into it - GetFileVersionInfoA hung
+// indefinitely when given the address of a Dim()'d char buffer instead
+// (see this feature's commit history); 4096 bytes comfortably covers the
+// ~1580-byte version block observed on TARGETGUI.exe/TARGETScriptEditor.exe.
+define VERSION_INFO_BUF_SIZE 4096
+char version_info_buf[VERSION_INFO_BUF_SIZE];
+
+int GetFileVersionInfoSizeA(int lptstrFilename, int lpdwHandle)
+{
+    if (!version_dll) return 0;
+    Map(&GetFileVersionInfoSizeA, GetProcAddress(version_dll, "GetFileVersionInfoSizeA"));
+    return GetFileVersionInfoSizeA(lptstrFilename, lpdwHandle);
+}
+
+int GetFileVersionInfoA(int lptstrFilename, int dwHandle, int dwLen, int lpData)
+{
+    if (!version_dll) return 0;
+    Map(&GetFileVersionInfoA, GetProcAddress(version_dll, "GetFileVersionInfoA"));
+    return GetFileVersionInfoA(lptstrFilename, dwHandle, dwLen, lpData);
+}
+
+int detected_target_major, detected_target_minor, detected_target_build, detected_target_revision;
+
+// Reads major/minor/build/revision from <filename_ptr>'s (address of a
+// null-terminated ANSI path) Win32 file version resource - the same
+// numbers shown in Explorer's file Properties dialog - into the
+// detected_target_* globals above. Returns 1 on success, 0 if the file
+// doesn't exist or has no version resource.
+int get_file_version(int filename_ptr)
+{
+    int info_size, ms, ls;
+
+    if (!version_dll) version_dll = LoadLibrary("version.dll");
+    if (!version_dll) return 0;
+
+    info_size = GetFileVersionInfoSizeA(filename_ptr, 0);
+    if (!info_size) return 0;
+    if (info_size > VERSION_INFO_BUF_SIZE) return 0;
+
+    if (!GetFileVersionInfoA(filename_ptr, 0, info_size, &&version_info_buf)) return 0;
+
+    // Deliberately not calling VerQueryValueA here. It returns a raw native
+    // pointer via an out-parameter, and that pointer is a real 64-bit
+    // address on this x64 TARGET build - forcing it through the script
+    // engine's 32-bit int corrupted it (observed as a "Symbol not found:
+    // ptr" runtime error the moment the corrupted value was used). Instead,
+    // read VS_FIXEDFILEINFO directly out of our own buffer: the raw
+    // version-info block GetFileVersionInfoA fills always starts with a
+    // fixed-layout VS_VERSIONINFO header (wLength+wValueLength+wType = 6
+    // bytes, then the UTF-16 key "VS_VERSION_INFO\0" = 34 bytes, already
+    // 4-byte aligned) before VS_FIXEDFILEINFO begins - offset 40 into the
+    // buffer, every time, on every Windows version. No native pointer ever
+    // needs to leave our own script-owned memory this way.
+    //
+    // VS_FIXEDFILEINFO: dwFileVersionMS at byte offset 8 within it (high
+    // word = major, low word = minor), dwFileVersionLS at offset 12 (high
+    // word = build, low word = revision) - so offsets 48/52 from the start
+    // of version_info_buf.
+    Map(&ms, &&version_info_buf + 48); Dim(&ms, 1);
+    Map(&ls, &&version_info_buf + 52); Dim(&ls, 1);
+
+    detected_target_major    = (ms[0] >> 16) & 0xffff;
+    detected_target_minor    =  ms[0]        & 0xffff;
+    detected_target_build    = (ls[0] >> 16) & 0xffff;
+    detected_target_revision =  ls[0]        & 0xffff;
+
+    return 1;
+}
+
+// Returns 1 if TARGET is either confirmed new enough, or its version
+// couldn't be determined at all (fails open - our own detection failing
+// shouldn't stop a script on an otherwise working install). Returns 0
+// only when a version was actually read and it's below the minimum
+// (fails closed, as requested).
+int check_target_version()
+{
+    if (get_file_version(&"x64\\TARGETGUI.exe"))
+        ;
+    else if (get_file_version(&"x64\\TARGETScriptEditor.exe"))
+        ;
+    else
+    {
+        printf("WARNING: could not determine installed TARGET software version - skipping version check.\xa");
+        return 1;
+    }
+
+    printf("Detected TARGET software version %d.%d.%d.%d\xa", detected_target_major, detected_target_minor, detected_target_build, detected_target_revision);
+
+    if (detected_target_major < MIN_TARGET_MAJOR
+      | (detected_target_major == MIN_TARGET_MAJOR & detected_target_minor < MIN_TARGET_MINOR)
+      | (detected_target_major == MIN_TARGET_MAJOR & detected_target_minor == MIN_TARGET_MINOR & detected_target_build < MIN_TARGET_BUILD)
+      | (detected_target_major == MIN_TARGET_MAJOR & detected_target_minor == MIN_TARGET_MINOR & detected_target_build == MIN_TARGET_BUILD & detected_target_revision < MIN_TARGET_REVISION))
+    {
+        printf("WARNING: TARGET version %d.%d.%d.%d is older than the minimum tested version %d.%d.%d.%d - TMHotasLEDSync may not work correctly.\xa",
+            detected_target_major, detected_target_minor, detected_target_build, detected_target_revision,
+            MIN_TARGET_MAJOR, MIN_TARGET_MINOR, MIN_TARGET_BUILD, MIN_TARGET_REVISION);
+        printf("Please update Thrustmaster TARGET via %s\xa", TARGET_SUPPORT_URL);
+        return 0;
+    }
+
+    return 1;
+}
+
+int usrCleanup()
+{
+    coordinator_reset();
+    if (version_dll) FreeLibrary(version_dll);
+}
+

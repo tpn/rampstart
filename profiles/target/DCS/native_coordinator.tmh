@@ -1,0 +1,70 @@
+// DCS native-controller coordinator.
+// Physical axes/buttons stay native. Only selected TQS gestures emit keys.
+// F13 follows the physical throttle paddle on both edges.
+int coordinator_shift = 0;
+int coordinator_mode_step = 0;
+int coordinator_last_button[64];
+
+int coordinator_indicators()
+{
+    if (&LMFD != &joy0)
+    {
+        if (coordinator_shift) ActKey(PULSE+KEYON+LED(&LMFD, LED_ONOFF, LED_CURRENT+LED2));
+        else ActKey(PULSE+KEYON+LED(&LMFD, LED_ONOFF, LED_CURRENT-LED2));
+    }
+    if (&RMFD != &joy0)
+    {
+        if (coordinator_shift) ActKey(PULSE+KEYON+LED(&RMFD, LED_ONOFF, LED_CURRENT+LED1));
+        else ActKey(PULSE+KEYON+LED(&RMFD, LED_ONOFF, LED_CURRENT-LED1));
+    }
+}
+
+int coordinator_set_paddle(int pressed)
+{
+    if (coordinator_shift == pressed) return 0;
+    coordinator_shift = pressed;
+    if (coordinator_shift) KeyD(F13);
+    else KeyU(F13);
+    coordinator_indicators();
+}
+
+int coordinator_reset()
+{
+    coordinator_shift = 0;
+    coordinator_mode_step = 0;
+    KeyU(F13);
+    KeyU(F14);
+    KeyU(F15);
+    coordinator_indicators();
+}
+
+int coordinator_button(int button, int pressed)
+{
+    if (button < 0 | button >= 64) return 0;
+    pressed = !!pressed;
+    if (button == Q_BTN16)
+    {
+        coordinator_set_paddle(pressed);
+        return 0;
+    }
+
+    // Shortcuts pulse once per physical press.
+    if (coordinator_last_button[button] == pressed) return 0;
+    coordinator_last_button[button] = pressed;
+    if (pressed & coordinator_shift)
+    {
+        if (button == Q_BTN13) Key(F12, 120);  // TrackIR Center
+        else if (button == Q_BTN15) Key(F9, 120); // TrackIR Pause
+        else if (button == Q_BTN6)
+        {
+            // The F-16 module returns to NAV when A-G is pressed again.
+            if (coordinator_mode_step == 0) Key(F14, 120);
+            else Key(F15, 120);
+            coordinator_mode_step = coordinator_mode_step + 1;
+            if (coordinator_mode_step >= 3 | (aircraft != F_16C_50 & coordinator_mode_step >= 2))
+                coordinator_mode_step = 0;
+        }
+    }
+    return 0;
+}
+
