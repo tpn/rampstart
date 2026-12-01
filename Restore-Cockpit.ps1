@@ -115,7 +115,15 @@ try {
     if ($process.ExitCode -ne 0) { throw ("Reference cockpit discovery failed. " + [IO.File]::ReadAllText($errors)) }
     Get-Content -LiteralPath $notes | ForEach-Object { Write-Output $_ }
     if ($Apply) {
-        foreach ($gate in 'UI','FlightSession','TargetMaintenance','PilotReferences') {
+        $gates = @('UI','FlightSession','TargetMaintenance','PilotReferences')
+        if ($DataDirectory.TrimEnd('\') -ne [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'RampStart')).TrimEnd('\')) {
+            # A disposable or second data directory has its own settings and reference files.
+            $hasher = [Security.Cryptography.SHA256]::Create()
+            try { $hash = $hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($DataDirectory.TrimEnd('\').ToUpperInvariant())) }
+            finally { $hasher.Dispose() }
+            $gates = @('Restore.' + [BitConverter]::ToString($hash).Replace('-',''))
+        }
+        foreach ($gate in $gates) {
             $lock = [Threading.Mutex]::new($false, "Local\RampStart.$gate")
             $locks += $lock
             try { $ready = $lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $ready = $true }
@@ -153,6 +161,7 @@ try {
             $relative = $item.Substring($LegacyLibraryRoot.Length + 1).Replace('\','/')
             $alias = $library.PreviousDocuments.PSObject.Properties[$relative]
             if ($relative -eq 'docs/falcon-bms-radio-calls.pdf') { $next = Local-Document $item }
+            elseif ($relative -in $library.LegacyGuides -and [IO.File]::Exists($item)) { $next = Local-Document $item }
             elseif ($alias) { $next = Pack-File $alias.Value }
             elseif ($relative.EndsWith('.tmj',[StringComparison]::OrdinalIgnoreCase) -and [IO.File]::Exists($item)) {
                 Write-Output ("Keep a local copy of the Foxy program and its dependencies: " + [IO.Path]::GetFileName($item))
@@ -169,6 +178,15 @@ try {
     foreach ($entry in $library.References) {
         $path = Pack-File $entry
         if ($path -notin $after) { $after.Add($path) }
+    }
+    if ($LegacyLibraryRoot) {
+        foreach ($entry in $library.LegacyGuides) {
+            $localGuide = Join-Path $LegacyLibraryRoot $entry
+            if ([IO.File]::Exists($localGuide)) {
+                $path = Local-Document $localGuide
+                if ($path -notin $after) { $after.Add($path) }
+            }
+        }
     }
     $trackProfiles = Join-Path $env:APPDATA 'NaturalPoint\TrackIR 5\Profiles'
     if ([IO.Directory]::Exists($trackProfiles)) {

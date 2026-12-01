@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <LangVersion>latest</LangVersion>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Description>A Windows flight sim launcher you can adapt to your own cockpit.</Description>
     <ApplicationIcon>..\..\assets\RampStart.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -17,6 +17,7 @@
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Windows.Forms" />
     <Resource Include="..\..\assets\RampStart.ico" Link="Art\RampStart.ico" />
+    <Resource Include="..\..\assets\aircraft.png" Link="Art\aircraft.png" />
     <Resource Include="..\..\assets\artwork\bms.png" Link="Art\bms.png" />
     <Resource Include="..\..\assets\artwork\dcs.png" Link="Art\dcs.png" />
     <Resource Include="..\..\assets\artwork\war-thunder.png" Link="Art\war-thunder.png" />
@@ -26,6 +27,7 @@
     <EmbeddedResource Include="..\..\docs\COCKPIT.md" LogicalName="RampStart.Guide.Cockpit" />
     <EmbeddedResource Include="..\..\docs\pilot\Controls.md" LogicalName="RampStart.Guide.Controls" />
     <EmbeddedResource Include="..\..\docs\pilot\FoxVox.md" LogicalName="RampStart.Guide.FoxVox" />
+    <EmbeddedResource Include="..\..\docs\pilot\BMS-Tools.md" LogicalName="RampStart.Guide.BmsTools" />
     <EmbeddedResource Include="..\..\profiles\README.md" LogicalName="RampStart.Guide.Profiles" />
     <EmbeddedResource Include="..\..\profiles\simulator-input\README.md" LogicalName="RampStart.Guide.Bindings" />
     <EmbeddedResource Include="..\..\AGENTS.md" LogicalName="RampStart.Guide.Agents" />
@@ -33,5 +35,6 @@
     <EmbeddedResource Include="..\..\profiles\logitech-g13\reference-labels.json" LogicalName="RampStart.G13.Labels.json" />
     <EmbeddedResource Include="..\..\profiles\maintenance\TargetMaintenance.ps1" LogicalName="RampStart.Runtime.TargetMaintenance.ps1" />
     <EmbeddedResource Include="..\..\runtime\BmsTools.ps1" LogicalName="RampStart.Runtime.BmsTools.ps1" />
+    <EmbeddedResource Include="..\..\runtime\TargetGuiWindow.cs" LogicalName="RampStart.Runtime.TargetGuiWindow.cs" />
   </ItemGroup>
 </Project>

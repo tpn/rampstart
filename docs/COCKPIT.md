@@ -1,13 +1,13 @@
 # Configure a cockpit
 
-Start with a simulator you can launch by hand. Set up its card and run **Check** to verify the saved paths. For a native stick and pedals, that can be the entire setup. Each additional option below applies to one simulator card. [First launch](../README.md#set-up-your-first-simulator)
+Start with a simulator you can launch by hand. Open the card’s **⋯** menu for **Configure**, **Cockpit**, **Tools** and **Check**. Set up the card and run **Check** to verify the saved paths. For a native stick and pedals, that can be the entire setup. Each additional option below applies to one simulator card. [First launch](../README.md#set-up-your-first-simulator)
 
 ## Logitech G13 and TARGET
 
 1. Extract the complete Windows ZIP into a folder you plan to keep. The profile includes live beside each TARGET entry point. Leave that directory structure intact.
 2. In **Cockpit → Hardware**, choose **Select the included profile** for BMS, DCS or War Thunder. Confirm the TARGET GUI location. The button selects the matching receiver port and fills empty maintenance-script fields. To bring a different profile, browse to its own `.tmc` and set its port, or use zero when the script has no listener.
 3. Choose **Logitech Gaming Software** if the session should start LGS. Import the matching G13 XML in LGS and associate it with the game executable. The XML field in RampStart selects what its viewer displays. Open **G13 layouts** to switch banks and inspect each assignment. [Import instructions](../profiles/README.md)
-4. Save, use **Check**, then close any previous TARGET profile or editor and try a launch. TARGET starts before the other helpers. The default working directory for its x64/x86 executable is the enclosing TARGET installation. A nonzero readiness port waits for a local listener for up to 40 seconds.
+4. Save, use **Check**, then close any previous TARGET profile or editor and try a launch. When enabled, Logitech Gaming Software starts first, followed by TARGET and the startup tools. The default working directory for its x64/x86 executable is the enclosing TARGET installation. A nonzero readiness port waits for a local listener for up to 40 seconds.
 
 | Card | Included TARGET entry point | Telemetry |
 |---|---|---|
@@ -20,11 +20,11 @@ Start with a simulator you can launch by hand. Set up its card and run **Check**
 
 By default each game sees its existing devices. For cloak-only TARGET transitions, enable **Suspend HidHide** under **Hardware**. A rig that needs different devices visible during a flight can use **Controller visibility** on any card, including native MSFS. Select the local CLI and provide the application paths, device instances and optional USB product IDs to rediscover. Choose inverse mode and Store package detection to match the pilot’s working configuration.
 
-The full policy saves both lists and both switches before changing HidHide. RampStart applies the flight policy after TARGET becomes ready, then restores the saved state at the end. An interrupted session leaves a recovery journal in local app data. Close TARGET and the simulator, then choose **Lights & recovery → restore**. Keep the journal until recovery succeeds. The optional switching controls can close a stale BMS launcher or TARGET GUI. Closing the Script Editor requires its own setting and can discard unsaved work.
+The full policy saves both lists and both switches before changing HidHide. RampStart applies the flight policy after TARGET becomes ready, then restores the saved state at the end. An interrupted session leaves a recovery journal in local app data. Close TARGET and the simulator, then choose **Restore controllers** in the hangar. This also recovers the previous launcher's Falcon device lists and TARGET cloak setting, in their original order. Keep the journals until recovery succeeds. The optional switching controls can close a stale BMS launcher or TARGET GUI. Closing the Script Editor requires its own setting and can discard unsaved work.
 
 ## Startup tools and BMS options
 
-**Tools** manages startup order, working directories, arguments, readiness and cleanup. Open **Falcon BMS tools** for its mission dashboard. **Find installed tools** detects local applications, the FoxVox radio shortcut and Companion settings. The dashboard offers refreshed status, tablet and browser actions, an EZBoards refresh with a completion log, and AeroGraph layout and log shortcuts. Use **Configure** on a tool to change its path or startup choice. [FoxVox setup](pilot/FoxVox.md)
+**Tools** manages startup order, working directories, arguments, readiness and cleanup. Open **Falcon BMS tools** for its mission dashboard. **Find installed tools** detects local applications, the FoxVox radio shortcut and Companion settings. The dashboard offers refreshed status, tablet and browser actions, an EZBoards refresh with a completion log, and AeroGraph layout and log shortcuts. The **⋯** button on each tool opens its configuration. [FoxVox setup](pilot/FoxVox.md)
 
 - **Reuse** matches an already-running executable by path. **Close after flight** applies only to a process started for this session. A persistent app can stay open. A bridge or watcher can be session-owned. Reuse is available for executables. Supply the actual Python interpreter to track a Python bridge.
 - **Ready port** waits for a TCP listener for a generic companion. The Falcon dashboard also checks that the Companion or Briefing web interface responds and that BMS Control owns its two expected UDP ports. The tablet address uses the local network and configured Companion port.
@@ -34,9 +34,11 @@ The full policy saves both lists and both switches before changing HidHide. Ramp
 
 ## Bindings, lamp tests and logs
 
+During a stock TARGET session, RampStart records the listener process and its creation time when the receiver opens. It checks that identity again before sending the final lamp-clear message. Some installations run the interpreter through the Thrustmaster service. If Windows identifies that software but cannot link its listener to the selected profile, the flight can continue with its usual bridge and RampStart logs why it skipped the clear message. Lamp tests require a verified receiver. If TARGET or its receiver remains active on exit, close the profile before using controller recovery.
+
 Use **Cockpit → Bindings & maintenance** to select the BMS installation or DCS Saved Games folder. The HOTAS viewers read installed Warthog and Viper TQS bindings. With locally installed TARGET device models they can highlight the selected control and rotate the view. The binding list works without a compatible model. Stage the supplied sim inputs against a local export before applying them. [Simulator input staging](../profiles/simulator-input/README.md)
 
-**Lights & recovery** runs the configured maintenance action independently of a flight. BMS, DCS and War Thunder include lamp sweeps. All four cards support recovery. A saved journal also enables recovery on a saved card without a dedicated restore script. **Check** validates the route without touching devices. [Maintenance setup](../profiles/README.md)
+The **BMS lights**, **DCS lights**, **WT lights** and **Restore controllers** buttons in the hangar run the configured maintenance actions independently of a flight. BMS, DCS and War Thunder include lamp sweeps. All four cards support recovery. A saved journal also enables recovery on a saved card without a dedicated restore script. **Check** validates the route without touching devices. [Maintenance setup](../profiles/README.md)
 
 **Session logs** opens `%LOCALAPPDATA%\RampStart\logs`. Each launch, check, lamp test and restore gets a separate file. Read the final error and check a helper's own log if its readiness port never opened. Review logs before sharing them because they can contain local paths.
 

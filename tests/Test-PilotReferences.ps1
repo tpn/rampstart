@@ -57,11 +57,17 @@ if ($before -ne (Get-FileHash -LiteralPath $factoryPath).Hash) { throw 'TrackIR 
 
 $g13 = $assembly.GetType('RampStart.G13Window',$true)
 $library = $assembly.GetType('RampStart.ControlLibraryWindow',$true)
+$launcher = $assembly.GetType('RampStart.Launcher',$true)
+$launcher.GetField('DataDirectory',$flags).SetValue($null,[string]$local)
+function Descendants($parent) {
+    foreach ($child in [Windows.LogicalTreeHelper]::GetChildren($parent)) {
+        if ($child -is [Windows.DependencyObject]) { Write-Output -NoEnumerate $child; Descendants $child }
+    }
+}
 $standalone = $library.GetConstructor([type[]]@()).Invoke(@())
 try {
-    $sheetPicker = @($standalone.Content.Children | ForEach-Object {
-        $_.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] -and $_.Items.Count -eq 4 -and $_.Items[0].Path -like '*.pdf' }
-    })
+    $controls = @(Descendants $standalone.Content)
+    $sheetPicker = @($controls | Where-Object { $_ -is [System.Windows.Controls.ComboBox] -and $_.Items.Count -eq 4 -and $_.Items[0].Path -like '*.pdf' })
     if ($sheetPicker.Count -ne 1) { throw 'Missing included sheet picker in the control library.' }
     $documents = Join-Path (Split-Path $PSScriptRoot -Parent) 'docs\pilot'
     foreach ($item in $sheetPicker[0].Items) {
@@ -72,13 +78,30 @@ try {
     }
     $internal = [Reflection.BindingFlags]'NonPublic,Instance'
     $reader = $library.GetField('reader',$internal).GetValue($standalone)
-    foreach ($resource in 'Controls','FoxVox','Cockpit','Profiles','Bindings','Agents') {
+    foreach ($resource in 'Controls','BmsTools','FoxVox','Cockpit','Profiles','Bindings','Agents') {
         $library.GetMethod('ShowGuide',$internal).Invoke($standalone,[object[]]@('__missing_guide__.md',$resource))
         if (!$reader.Document.Blocks.FirstBlock -or $reader.Document.Blocks.Count -lt 3) { throw "No standalone guide $resource." }
+    }
+    foreach ($section in 'F-16C','Hornet and Tomcat','War Thunder','BMS upgrade checks','BMS speedbrake and feedback','Hardware and simulator support') {
+        $library.GetMethod('ReadSection',$internal).Invoke($standalone,[object[]]@('__missing_guide__.md','Controls',$section))
+        $title = $reader.Document.Blocks.FirstBlock.Inlines.FirstInline.Text
+        if ($title -cne $section -or $reader.Document.Blocks.Count -lt 3) { throw "Missing focused library section $section." }
     }
 } finally { $standalone.Close() }
 $window = $g13.GetConstructor([type[]]@()).Invoke(@())
 try {
+    $ui = @(Descendants $window.Content)
+    foreach ($name in 'BMS','DCS','War Thunder','M1','M2','M3') {
+        $button = @($ui | Where-Object { $_ -is [Windows.Controls.Button] -and $_.Content -ceq $name })
+        if ($button.Count -ne 1) { throw "Missing one-click selector $name." }
+        $button[0].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    }
+    $cells = @(Descendants $window.Content | Where-Object { $_ -is [Windows.Controls.Border] -and [Windows.Automation.AutomationProperties]::GetName($_) -match '^G\d+ ' })
+    if ($cells.Count -ne 29) { throw 'Expected 22 keypad keys plus seven thumb controls.' }
+    $thumb = $cells | Where-Object { [Windows.Automation.AutomationProperties]::GetName($_) -match '^G26 ' }
+    if ([Windows.Controls.Grid]::GetRow($thumb) -ne 0 -or [Windows.Controls.Grid]::GetColumn($thumb) -ne 2) { throw 'Thumb up is out of position.' }
+    $compare = $g13.GetMethod('CompareLayouts',$internal).Invoke($window,@())
+    if (@($compare.Blocks | Where-Object { $_ -is [Windows.Documents.Table] -and $_.RowGroups[0].Rows.Count -eq 30 }).Count -ne 3) { throw 'Incomplete BMS/DCS comparison.' }
     $render = $g13.GetMethod('PrintableSheets',[Reflection.BindingFlags]'NonPublic,Instance')
     foreach ($id in 'BMS','DCS','WarThunder') {
         $pages = $render.Invoke($window,[object[]]@($id,''))

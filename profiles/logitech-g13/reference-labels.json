@@ -3,355 +3,442 @@
     "M1": {
       "G1": [
         "TrackIR pause",
-        "F9"
+        "F9",
+        "view"
       ],
       "G2": [
         "TrackIR center",
-        "F12"
+        "F12",
+        "view"
       ],
       "G3": [
         "1 · T-ILS",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G4": [
         "2 · ALOW",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G5": [
         "3",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G6": [
         "RCL",
-        "ICP recall / clear"
+        "ICP recall / clear",
+        "icp"
       ],
       "G7": [
         "A-A mode",
-        "Air-to-air"
+        "Air-to-air",
+        "normal"
       ],
       "G8": [
         "AWACS menu *",
-        "Select Declare manually"
+        "Select Declare manually",
+        "sensor"
       ],
       "G9": [
         "CAT I / CAT III",
-        "Stores configuration"
+        "Stores configuration",
+        "normal"
       ],
       "G10": [
         "4 · STPT",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G11": [
         "5 · CRUS",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G12": [
         "6 · TIME",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G13": [
         "ENTR",
-        "ICP enter"
+        "ICP enter",
+        "icp"
       ],
       "G14": [
         "LIST",
-        "ICP override"
+        "ICP override",
+        "icp"
       ],
       "G15": [
         "AWACS Bogey Dope *",
-        "TQS paddle shift OFF"
+        "TQS paddle shift OFF",
+        "sensor"
       ],
       "G16": [
         "7 · MARK",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G17": [
         "8 · FIX",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G18": [
         "9 · A-CAL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G19": [
         "0 · M-SEL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G20": [
         "Autopilot roll",
-        "ATT HOLD → HDG SEL → STRG SEL"
+        "ATT HOLD → HDG SEL → STRG SEL",
+        "normal"
       ],
       "G21": [
         "Autopilot pitch",
-        "OFF → ALT HOLD → ATT HOLD"
+        "OFF → ALT HOLD → ATT HOLD",
+        "normal"
       ],
       "G22": [
         "A-G mode",
-        "Air-to-ground"
+        "Air-to-ground",
+        "normal"
       ],
       "G26": [
         "DED UP",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G29": [
         "DED RET",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G25": [
         "HUD DED data",
-        "DED → PFL → OFF"
+        "DED → PFL → OFF",
+        "view"
       ],
       "G27": [
         "DED SEQ",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G28": [
         "DED DOWN",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G23": [
         "ICP increment +",
-        "DED increment switch"
+        "DED increment switch",
+        "icp"
       ],
       "G24": [
         "ICP decrement −",
-        "DED decrement switch"
+        "DED decrement switch",
+        "icp"
       ]
     },
     "M2": {
       "G1": [
         "HUD FPM / attitude",
-        "ATT/FPM → FPM → OFF"
+        "ATT/FPM → FPM → OFF",
+        "view"
       ],
       "G2": [
         "HUD airspeed",
-        "CAS → TAS → GND SPD"
+        "CAS → TAS → GND SPD",
+        "view"
       ],
       "G3": [
         "CMDS program +",
-        "PROGRAM knob clockwise"
+        "PROGRAM knob clockwise",
+        "sensor"
       ],
       "G4": [
         "CMDS mode +",
-        "MODE knob clockwise"
+        "MODE knob clockwise",
+        "sensor"
       ],
       "G5": [
         "INS +",
-        "Knob clockwise"
+        "Knob clockwise",
+        "normal"
       ],
       "G6": [
         "No action",
-        "Bomb single: use SMS"
+        "Bomb single: use SMS",
+        "unavailable"
       ],
       "G7": [
         "Landing / taxi lights",
-        "OFF → TAXI → LANDING"
+        "OFF → TAXI → LANDING",
+        "normal"
       ],
       "G8": [
         "HUD FPM / attitude",
-        "ATT/FPM → FPM → OFF"
+        "ATT/FPM → FPM → OFF",
+        "view"
       ],
       "G9": [
         "HUD altitude",
-        "BARO → RADAR → AUTO"
+        "BARO → RADAR → AUTO",
+        "view"
       ],
       "G10": [
         "CMDS program −",
-        "PROGRAM knob counterclockwise"
+        "PROGRAM knob counterclockwise",
+        "sensor"
       ],
       "G11": [
         "CMDS mode −",
-        "MODE knob counterclockwise"
+        "MODE knob counterclockwise",
+        "sensor"
       ],
       "G12": [
         "INS −",
-        "Knob counterclockwise"
+        "Knob counterclockwise",
+        "normal"
       ],
       "G13": [
         "No action",
-        "Bomb pair: use SMS"
+        "Bomb pair: use SMS",
+        "unavailable"
       ],
       "G14": [
         "Panel lights *",
-        "Tap: brighter · Hold: dimmer"
+        "Tap: brighter · Hold: dimmer",
+        "normal"
       ],
       "G15": [
         "Radar altimeter ON",
-        "Set RDR ALT switch"
+        "Set RDR ALT switch",
+        "sensor"
       ],
       "G16": [
         "Datalink power",
-        "Toggle DL / OFF"
+        "Toggle DL / OFF",
+        "normal"
       ],
       "G17": [
         "No action",
-        "Legacy FLIR unavailable"
+        "Legacy FLIR unavailable",
+        "unavailable"
       ],
       "G18": [
         "Night vision *",
-        "TQS paddle shift OFF"
+        "TQS paddle shift OFF",
+        "view"
       ],
       "G19": [
         "0 · M-SEL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G20": [
         "Autopilot roll",
-        "ATT HOLD → HDG SEL → STRG SEL"
+        "ATT HOLD → HDG SEL → STRG SEL",
+        "normal"
       ],
       "G21": [
         "Autopilot pitch",
-        "OFF → ALT HOLD → ATT HOLD"
+        "OFF → ALT HOLD → ATT HOLD",
+        "normal"
       ],
       "G22": [
         "RWR HANDOFF",
-        "Push button"
+        "Push button",
+        "sensor"
       ],
       "G26": [
         "Heading +",
-        "HSI heading increase"
+        "HSI heading increase",
+        "normal"
       ],
       "G29": [
         "Course −",
-        "HSI course decrease"
+        "HSI course decrease",
+        "normal"
       ],
       "G25": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G27": [
         "Course +",
-        "HSI course increase"
+        "HSI course increase",
+        "normal"
       ],
       "G28": [
         "Heading −",
-        "HSI heading decrease"
+        "HSI heading decrease",
+        "normal"
       ],
       "G23": [
         "ICP increment +",
-        "Select STPT on DED first"
+        "Select STPT on DED first",
+        "icp"
       ],
       "G24": [
         "ICP decrement −",
-        "Select STPT on DED first"
+        "Select STPT on DED first",
+        "icp"
       ]
     },
     "M3": {
       "G1": [
         "RWR power",
-        "Press POWER button"
+        "Press POWER button",
+        "sensor"
       ],
       "G2": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G3": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G4": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G5": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G6": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G7": [
         "No action",
-        "Load cockpit unavailable"
+        "Load cockpit unavailable",
+        "unavailable"
       ],
       "G8": [
         "No action",
-        "TFR shortcut unavailable"
+        "TFR shortcut unavailable",
+        "unavailable"
       ],
       "G9": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G10": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G11": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G12": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G13": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G14": [
         "No action",
-        "Save cockpit unavailable"
+        "Save cockpit unavailable",
+        "unavailable"
       ],
       "G15": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G16": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G17": [
         "HUD airspeed",
-        "CAS → TAS → GND SPD"
+        "CAS → TAS → GND SPD",
+        "view"
       ],
       "G18": [
         "HUD scales",
-        "VV/VAH → VAH → OFF"
+        "VV/VAH → VAH → OFF",
+        "view"
       ],
       "G19": [
         "HUD FPM / attitude",
-        "ATT/FPM → FPM → OFF"
+        "ATT/FPM → FPM → OFF",
+        "view"
       ],
       "G20": [
         "AWACS menu *",
-        "Select Declare manually"
+        "Select Declare manually",
+        "sensor"
       ],
       "G21": [
         "HUD FPM / attitude",
-        "ATT/FPM → FPM → OFF"
+        "ATT/FPM → FPM → OFF",
+        "view"
       ],
       "G22": [
         "Kneeboard next",
-        "Advance one page"
+        "Advance one page",
+        "view"
       ],
       "G26": [
         "8 · FIX",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G29": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G25": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G27": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G28": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G23": [
         "TrackIR pause",
-        "F9"
+        "F9",
+        "view"
       ],
       "G24": [
         "TrackIR center",
-        "F12"
+        "F12",
+        "view"
       ]
     }
   },
@@ -359,355 +446,442 @@
     "M1": {
       "G1": [
         "TrackIR pause",
-        "F9"
+        "F9",
+        "view"
       ],
       "G2": [
         "TrackIR center",
-        "F12"
+        "F12",
+        "view"
       ],
       "G3": [
         "1 · T-ILS",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G4": [
         "2 · ALOW",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G5": [
         "3",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G6": [
         "RCL",
-        "ICP recall / clear"
+        "ICP recall / clear",
+        "icp"
       ],
       "G7": [
         "A-A mode",
-        "Air-to-air"
+        "Air-to-air",
+        "normal"
       ],
       "G8": [
         "AWACS Declare",
-        "Request identification"
+        "Request identification",
+        "sensor"
       ],
       "G9": [
         "CAT I / CAT III",
-        "Stores configuration"
+        "Stores configuration",
+        "normal"
       ],
       "G10": [
         "4 · STPT",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G11": [
         "5 · CRUS",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G12": [
         "6 · TIME",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G13": [
         "ENTR",
-        "ICP enter"
+        "ICP enter",
+        "icp"
       ],
       "G14": [
         "LIST",
-        "ICP override"
+        "ICP override",
+        "icp"
       ],
       "G15": [
         "AWACS vector",
-        "Nearest threat"
+        "Nearest threat",
+        "sensor"
       ],
       "G16": [
         "7 · MARK",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G17": [
         "8 · FIX",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G18": [
         "9 · A-CAL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G19": [
         "0 · M-SEL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G20": [
         "Autopilot roll",
-        "Cycle ROLL switch"
+        "Cycle ROLL switch",
+        "normal"
       ],
       "G21": [
         "Autopilot pitch",
-        "Cycle PITCH switch"
+        "Cycle PITCH switch",
+        "normal"
       ],
       "G22": [
         "A-G mode",
-        "Air-to-ground"
+        "Air-to-ground",
+        "normal"
       ],
       "G26": [
         "DED up",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G29": [
         "DED RET",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G25": [
         "HUD DED data",
-        "Cycle data switch"
+        "Cycle data switch",
+        "view"
       ],
       "G27": [
         "DED SEQ",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G28": [
         "DED down",
-        "Data control switch"
+        "Data control switch",
+        "icp"
       ],
       "G23": [
         "ICP next",
-        "NEXT button"
+        "NEXT button",
+        "icp"
       ],
       "G24": [
         "ICP previous",
-        "PREVIOUS button"
+        "PREVIOUS button",
+        "icp"
       ]
     },
     "M2": {
       "G1": [
         "HUD FPM / attitude",
-        "Cycle FPM switch"
+        "Cycle FPM switch",
+        "view"
       ],
       "G2": [
         "HUD airspeed",
-        "Cycle velocity switch"
+        "Cycle velocity switch",
+        "view"
       ],
       "G3": [
         "CMDS program +",
-        "PRGM knob: step up"
+        "PRGM knob: step up",
+        "sensor"
       ],
       "G4": [
         "CMDS mode +",
-        "MODE knob: step up"
+        "MODE knob: step up",
+        "sensor"
       ],
       "G5": [
         "INS +",
-        "Knob: step up"
+        "Knob: step up",
+        "normal"
       ],
       "G6": [
         "Bomb single",
-        "Single-release shortcut"
+        "Single-release shortcut",
+        "normal"
       ],
       "G7": [
         "Landing / taxi lights",
-        "Cycle LIGHTS switch"
+        "Cycle LIGHTS switch",
+        "normal"
       ],
       "G8": [
         "HUD FPM / attitude",
-        "Cycle FPM switch"
+        "Cycle FPM switch",
+        "view"
       ],
       "G9": [
         "HUD altitude",
-        "Cycle altitude source"
+        "Cycle altitude source",
+        "view"
       ],
       "G10": [
         "CMDS program −",
-        "PRGM knob: step down"
+        "PRGM knob: step down",
+        "sensor"
       ],
       "G11": [
         "CMDS mode −",
-        "MODE knob: step down"
+        "MODE knob: step down",
+        "sensor"
       ],
       "G12": [
         "INS −",
-        "Knob: step down"
+        "Knob: step down",
+        "normal"
       ],
       "G13": [
         "Bomb pair",
-        "Pair-release shortcut"
+        "Pair-release shortcut",
+        "normal"
       ],
       "G14": [
         "Panel lights",
-        "Cycle instrument lighting"
+        "Cycle instrument lighting",
+        "normal"
       ],
       "G15": [
         "Radar altimeter ON",
-        "Set RALT on"
+        "Set RALT on",
+        "sensor"
       ],
       "G16": [
         "Datalink power",
-        "Toggle DL switch"
+        "Toggle DL switch",
+        "normal"
       ],
       "G17": [
         "No action",
-        "Legacy FLIR unavailable"
+        "Legacy FLIR unavailable",
+        "unavailable"
       ],
       "G18": [
         "Night vision",
-        "Toggle goggles"
+        "Toggle goggles",
+        "view"
       ],
       "G19": [
         "0 · M-SEL",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G20": [
         "Autopilot roll",
-        "Cycle ROLL switch"
+        "Cycle ROLL switch",
+        "normal"
       ],
       "G21": [
         "Autopilot pitch",
-        "Cycle PITCH switch"
+        "Cycle PITCH switch",
+        "normal"
       ],
       "G22": [
         "RWR HANDOFF",
-        "Push button"
+        "Push button",
+        "sensor"
       ],
       "G26": [
         "Heading +",
-        "HSI heading increase"
+        "HSI heading increase",
+        "normal"
       ],
       "G29": [
         "Course −",
-        "HSI course decrease"
+        "HSI course decrease",
+        "normal"
       ],
       "G25": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G27": [
         "Course +",
-        "HSI course increase"
+        "HSI course increase",
+        "normal"
       ],
       "G28": [
         "Heading −",
-        "HSI heading decrease"
+        "HSI heading decrease",
+        "normal"
       ],
       "G23": [
         "Next steerpoint",
-        "Dedicated BMS command"
+        "Dedicated BMS command",
+        "normal"
       ],
       "G24": [
         "Previous steerpoint",
-        "Dedicated BMS command"
+        "Dedicated BMS command",
+        "normal"
       ]
     },
     "M3": {
       "G1": [
         "RWR power",
-        "Toggle power"
+        "Toggle power",
+        "sensor"
       ],
       "G2": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G3": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G4": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G5": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G6": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G7": [
         "Load cockpit",
-        "Load cockpit defaults"
+        "Load cockpit defaults",
+        "normal"
       ],
       "G8": [
         "Terrain following",
-        "Toggle TFR autopilot"
+        "Toggle TFR autopilot",
+        "normal"
       ],
       "G9": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G10": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G11": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G12": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G13": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G14": [
         "Save cockpit",
-        "Save cockpit defaults"
+        "Save cockpit defaults",
+        "normal"
       ],
       "G15": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G16": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G17": [
         "HUD airspeed",
-        "Cycle velocity switch"
+        "Cycle velocity switch",
+        "view"
       ],
       "G18": [
         "HUD scales",
-        "Cycle scales switch"
+        "Cycle scales switch",
+        "view"
       ],
       "G19": [
         "HUD FPM / attitude",
-        "Cycle FPM switch"
+        "Cycle FPM switch",
+        "view"
       ],
       "G20": [
         "AWACS Declare",
-        "Request identification"
+        "Request identification",
+        "sensor"
       ],
       "G21": [
         "HUD FPM / attitude",
-        "Cycle FPM switch"
+        "Cycle FPM switch",
+        "view"
       ],
       "G22": [
         "Kneeboard next",
-        "Right kneeboard page"
+        "Right kneeboard page",
+        "view"
       ],
       "G26": [
         "8 · FIX",
-        "ICP keypad"
+        "ICP keypad",
+        "icp"
       ],
       "G29": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G25": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G27": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G28": [
         "Unused",
-        "No output"
+        "No output",
+        "unused"
       ],
       "G23": [
         "TrackIR pause",
-        "F9"
+        "F9",
+        "view"
       ],
       "G24": [
         "TrackIR center",
-        "F12"
+        "F12",
+        "view"
       ]
     }
   },
@@ -715,119 +889,148 @@
     "All": {
       "G1": [
         "TrackIR pause",
-        "F9"
+        "F9",
+        "view"
       ],
       "G2": [
         "TrackIR center",
-        "F12"
+        "F12",
+        "view"
       ],
       "G3": [
         "Radar on/off",
-        ""
+        "",
+        "sensor"
       ],
       "G4": [
         "Radar mode",
-        ""
+        "",
+        "sensor"
       ],
       "G5": [
         "Radar range",
-        ""
+        "",
+        "sensor"
       ],
       "G6": [
         "Clear designation",
-        ""
+        "",
+        "sensor"
       ],
       "G7": [
         "Seeker lock",
-        ""
+        "",
+        "sensor"
       ],
       "G8": [
         "Gear toggle",
-        ""
+        "",
+        "normal"
       ],
       "G9": [
         "Airbrake toggle",
-        ""
+        "",
+        "normal"
       ],
       "G10": [
         "Radar/IRST",
-        ""
+        "",
+        "normal"
       ],
       "G11": [
         "Scan pattern",
-        ""
+        "",
+        "sensor"
       ],
       "G12": [
         "ACM mode",
-        ""
+        "",
+        "sensor"
       ],
       "G13": [
         "Radar lock/unlock",
-        ""
+        "",
+        "sensor"
       ],
       "G14": [
         "Weapon selector",
-        ""
+        "",
+        "normal"
       ],
       "G15": [
         "Engine start/stop",
-        ""
+        "",
+        "normal"
       ],
       "G16": [
         "Ballistic computer",
-        ""
+        "",
+        "normal"
       ],
       "G17": [
         "Laser toggle",
-        ""
+        "",
+        "normal"
       ],
       "G18": [
         "Sight mode",
-        ""
+        "",
+        "normal"
       ],
       "G19": [
         "Countermeasure selection",
-        ""
+        "",
+        "sensor"
       ],
       "G20": [
         "Trim aircraft",
-        ""
+        "",
+        "normal"
       ],
       "G21": [
         "Reset trim",
-        ""
+        "",
+        "normal"
       ],
       "G22": [
         "Next secondary weapon",
-        ""
+        "",
+        "normal"
       ],
       "G26": [
         "Next radar target",
-        ""
+        "",
+        "normal"
       ],
       "G29": [
         "Cockpit view",
-        ""
+        "",
+        "view"
       ],
       "G25": [
         "Radar cursor center",
-        ""
+        "",
+        "sensor"
       ],
       "G27": [
         "Designate ground point",
-        ""
+        "",
+        "sensor"
       ],
       "G28": [
         "Clear designation",
-        ""
+        "",
+        "sensor"
       ],
       "G23": [
         "Flaps up",
-        ""
+        "",
+        "normal"
       ],
       "G24": [
         "Flaps down",
-        ""
+        "",
+        "normal"
       ]
     }
   }

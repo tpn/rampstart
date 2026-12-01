@@ -2,11 +2,11 @@
 
 ## Logitech G13
 
-Open **G13 layouts**, choose the simulator and select M1, M2 or M3. The rows follow the keypad’s physical layout. Hover over a tile to see the macro name and keystrokes from the selected Logitech Gaming Software export. A pilot who uses a different layout can select their own XML with **Choose profile**.
+Open **G13 layouts**, choose the simulator and select M1, M2 or M3. The rows follow the keypad’s physical layout. Hover over a tile to see the macro name and keystrokes from the selected Logitech Gaming Software export. A pilot who uses a different layout can select their own XML with **Profile & print → Choose local profile**.
 
-**Printable sheets** opens a local, ink-friendly page with one bank per sheet. Use the browser’s Print command to select a printer, save a PDF or print a single bank. After editing a binding in LGS, export the XML again and reopen the sheets to see the change.
+**Profile & print → Printable sheets** opens a local, ink-friendly page with one bank per sheet. Use the browser’s Print command to select a printer, save a PDF or print a single bank. After editing a binding in LGS, export the XML again and reopen the sheets to see the change.
 
-For the stock profiles, choose a simulator under **Control library → Included sheets** and select **Open PDF**. The same three-page sheets are in the checkout and release ZIP. Pages 1, 2 and 3 match M1, M2 and M3. War Thunder deliberately repeats the same layout on all three banks. [Falcon BMS](g13/BMS.pdf) · [DCS World](g13/DCS.pdf) · [War Thunder](g13/WarThunder.pdf)
+For the stock profiles, choose a simulator under **Control library → Setup guides, print sheets and personal references → Included sheets** and select **Open PDF**. The same three-page sheets are in the checkout and release ZIP. Pages 1, 2 and 3 match M1, M2 and M3. War Thunder deliberately repeats the same layout on all three banks. [Falcon BMS](g13/BMS.pdf) · [DCS World](g13/DCS.pdf) · [War Thunder](g13/WarThunder.pdf)
 
 To update the published sheets after editing the stock profiles or their captions, rebuild the launcher, then run `.\tools\New-PrintableReferences.ps1` from the checkout. The script uses the launcher's printable layout and a local Edge or Chrome installation. It also prints the editable [FoxVox audio check](Radio-setup.html) to a [one-page PDF](Radio-setup.pdf).
 
@@ -34,7 +34,23 @@ Match the **Full-real** or **Realistic-autotrim** preset to the controls you int
 
 Export your current preset in **Controls** before importing either aircraft preset. For a quick cross-check, use G1 and G2 for TrackIR pause and center. Check the gear and airbrake commands in Controls before trying them in the simulator. If a keypad shortcut works but a HOTAS button operates a different control, check the controller order and assign the button again in game. If the control moves in the simulator but its panel lamp stays dark, check the War Thunder telemetry bridge and TARGET receiver separately. [Telemetry setup](../../profiles/README.md#run-a-target-profile)
 
+## BMS upgrade checks
+
+Before a BMS update, export the controller bindings and save the TARGET folder and existing `User\Config` outside the installation. After updating, open Launcher V3 once, verify that the stick, throttle and pedals still appear, and check their axes in its controller settings. If BMS moved, update the Falcon folder and launcher executable in RampStart. Use **Check** before starting a session. The library opens the original installation-specific upgrade report when the pilot imports it.
+
+## BMS speedbrake and feedback
+
+With the pilot present and BMS closed, use **BMS lights** to check the TQS indicators. The sweep tests the TARGET connection and panel independently of simulator telemetry. In BMS, confirm the selected throttle binding moves the virtual speedbrake. If the control works but the lamp does not follow, verify the BMS2Target startup selection, its receiver port and the selected TARGET profile. The cockpit reference uses port 2323.
+
+## Hardware and simulator support
+
+The reference cockpit pairs Falcon BMS, DCS and War Thunder with TARGET and a Logitech G13. MSFS 2024 uses native controller inputs. Lamp tests are available for the three TARGET routes. DCS requires its Saved Games hook for in-game feedback, and War Thunder uses its local telemetry bridge. The Falcon dashboard controls the optional BMS tools and FoxVox library.
+
+**Check** verifies configured files and settings. It cannot verify that an axis moves in the right direction, an indicator lights, a microphone recognizes speech, or a simulator releases a controller on exit. Check those on the actual rig after changing profiles or updating a simulator.
+
 ## Personal guides, TrackIR and Cougar
+
+When migrating the reference cockpit, supply the previous checkout with the restore command's `-LegacyLibraryRoot` option. The library's simulator buttons will open the pilot's saved guide if one is available. Historical upgrade reports, installed mappings and equipment notes are kept in the local RampStart data folder.
 
 Use **Add files** in the control library to link a trusted local guide, printable sheet, TrackIR XML or Foxy program. **Open reference** displays a text profile or opens a document in its Windows viewer. **Remove link** removes the library entry. The original file remains at its existing location. Paths are saved in the Windows user’s RampStart application data.
 

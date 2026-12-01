@@ -19,6 +19,8 @@ try {
     $radio = Join-Path $legacy 'docs\falcon-bms-radio-calls.pdf'
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($radio))
     [IO.File]::WriteAllBytes($radio,[byte[]](37,80,68,70))
+    $pilotGuide = Join-Path $legacy 'docs\bms-feedback.txt'
+    [IO.File]::WriteAllText($pilotGuide, 'custom pilot notes')
     $route = @{ Target = 'pilot selected.exe'; RestoreScript = $owned; RadioReference = $radio; Companions = @(); UnknownPilotSetting = $false }
     [IO.File]::WriteAllText($saved, (ConvertTo-Json $route))
     $oldHash = (Get-FileHash $saved).Hash
@@ -33,6 +35,10 @@ try {
     if ($read.Target -ne $route.Target -or $null -eq $read.UnknownPilotSetting -or
         $read.RestoreScript -ne (Join-Path $root 'profiles\maintenance\DCS-Restore.ps1')) { throw 'Existing pilot choices or package path lost.' }
     $items = Get-Content $refs -Raw | ConvertFrom-Json
+    $copy = @($items | Where-Object { [IO.Path]::GetFileName($_) -eq 'bms-feedback.txt' })
+    if ($copy.Count -ne 1 -or !$copy[0].StartsWith($data) -or [IO.File]::ReadAllText($copy[0]) -cne 'custom pilot notes') {
+        throw 'The historical guide was not restored to the local pilot library.'
+    }
     if ($read.RadioReference -eq $radio -or $read.RadioReference -notin $items -or
         (Get-FileHash $radio).Hash -ne (Get-FileHash $read.RadioReference).Hash) { throw 'Local radio reference was not preserved.' }
     if ($unrelated -notin $items -or (Join-Path $root 'docs\pilot\Controls.md') -notin $items -or

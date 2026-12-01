@@ -111,12 +111,14 @@ namespace RampStart
         internal static string TabletAddress(int port)
         {
             if (port < 1 || port > 65535) return null;
-            var ip = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .Select(n => n.GetIPProperties()).Where(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
-                .SelectMany(n => n.UnicastAddresses).Select(n => n.Address)
-                .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a) && !a.ToString().StartsWith("169.254."));
-            return ip == null ? null : $"http://{ip}:{port}/?route=mission";
+            try {
+                var ip = NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                    .Select(n => n.GetIPProperties()).Where(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
+                    .SelectMany(n => n.UnicastAddresses).Select(n => n.Address)
+                    .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a) && !a.ToString().StartsWith("169.254."));
+                return ip == null ? null : $"http://{ip}:{port}/?route=mission";
+            } catch (NetworkInformationException) { return null; }
         }
 
         internal static string RadioProfile(string arguments, string folder)

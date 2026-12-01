@@ -43,30 +43,29 @@ A Windows flight sim launcher you adapt to your own cockpit with a coding agent.
 
 The [reference cockpit](cockpits/reference/README.md) includes the card definitions, printable G13 layouts, and instructions for reconnecting your FoxVox library. The restore works on a PC that has never run the original launcher.
 
-<a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="900" alt="Public RampStart hangar with example configured startup tools, per-simulator cockpit settings, and navigation"></a>
 
 ## A configured cockpit
 
-The launcher that RampStart grew out of runs a Warthog stick, Viper TQS, dual MFDs, G13, TrackIR and pedals. Its Falcon card controls Companion, kneeboards, head tracking, Tacview and voice recognition. Select the image to open the 4101 × 2924 screenshot and zoom in on those controls.
+This RampStart hangar shows the reference Warthog stick, Viper TQS, dual MFDs, G13, TrackIR and pedals. Click a configured aircraft card to launch it. The Falcon overlay saves six startup choices for the next flight. The three lights buttons and **Restore controllers** work directly from the hangar. Select the image to inspect the 4101 × 2924 screenshot.
 
-<a href="docs/showcase/hangar.png?raw=1"><img src="docs/showcase/hangar.png" width="900" alt="Configured reference launcher with Falcon startup choices, four simulators, lamp tests, and controller recovery"></a>
+<a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="900" alt="Configured reference launcher with Falcon startup choices, four simulators, lamp tests, and controller recovery"></a>
 
 [See the G13 keypad, HOTAS bindings and BMS mission tools in the screenshot gallery.](docs/showcase/README.md)
 
 **Falcon BMS tools** in RampStart finds locally installed mission apps and your FoxVox shortcut. From the dashboard you can open the tablet interface, check which tools are running, refresh kneeboards and open your own radio reference.
 
-<a href="docs/mission-tools.png?raw=1"><img src="docs/mission-tools.png" width="900" alt="RampStart Falcon tools dashboard with an example tablet address, FoxVox radio profile, mission tools and kneeboard actions"></a>
+<a href="docs/mission-tools.png?raw=1"><img src="docs/mission-tools.png" width="900" alt="Embedded Falcon dashboard showing tablet access, four mission tools, status and application actions"></a>
 
 ### Moving an existing Flight Sim Launcher cockpit
 
-Choose **Import existing cockpit** in the sidebar to preview the four reference routes from the previous launcher's local settings. RampStart can reuse installed TARGET and Logitech profiles, Steam and Store launches, the pilot's saved Falcon tool choices, and the FoxVox shortcut and microphone preference. Approving the import adds cards that have no saved RampStart configuration. The original launcher and simulator bindings stay in place. Review **Cockpit → Controller visibility** and run **Check** on each imported card before flying. [Migration and agent commands](AGENTS.md#import-an-existing-cockpit) · [FoxVox setup](docs/pilot/FoxVox.md)
+Choose **Settings → Hangar & utilities → Import existing cockpit** to preview the four reference routes from the previous launcher's local settings. RampStart can reuse installed TARGET and Logitech profiles, Steam and Store launches, the pilot's saved Falcon tool choices, and the FoxVox shortcut and microphone preference. Approving the import adds cards that have no saved RampStart configuration. The original launcher and simulator bindings stay in place. Review **Cockpit → Controller visibility** and run **Check** on each imported card before flying. [Migration and agent commands](AGENTS.md#import-an-existing-cockpit) · [FoxVox setup](docs/pilot/FoxVox.md)
 
 ## Set up your first simulator
 
 1. Open `RampStart.exe` from the folder your agent prepared. For manual setup, download **RampStart-windows.zip** from the [latest release](https://github.com/tpn/rampstart/releases/latest) and extract the whole ZIP first. You'll need Windows 10 or 11, .NET Framework 4.8, and Windows PowerShell 5.1.
-2. Choose **Set up** on a simulator card. Browse to the local `.exe` or Windows `.lnk` you normally open. If you already use a trusted PowerShell session helper, select its `.ps1` instead. Executables and scripts can take arguments and a working directory. A shortcut supplies its own.
+2. Click an unconfigured simulator card, or choose **⋯ → Configure** on a saved card. Browse to the local `.exe` or Windows `.lnk` you normally open. If you already use a trusted PowerShell session helper, select its `.ps1` instead. Executables and scripts can take arguments and a working directory. A shortcut supplies its own.
 3. If the target hands off to a different process, enter the game's name from Task Manager's **Details** tab. This is required for shortcuts. For a game executable you launch directly, leave the field empty to follow that executable.
-4. **Save**, then **Check**. A successful check verifies the saved file locations and settings. Choose **Launch** when you're ready to fly. RampStart allows one launch at a time and leaves the session running if you close its window.
+4. **Save**, then open the card’s **⋯** menu and select **Check**. The menu also opens **Configure**, **Cockpit**, and **Tools**. A successful check verifies the saved file locations and settings. Choose **Launch** when you're ready to fly. RampStart allows one launch at a time and leaves the session running if you close its window.
 
 | Simulator | Example setup |
 |---|---|
@@ -98,6 +97,8 @@ $test = Start-Process .\dist\RampStart.exe -ArgumentList '--self-test' -Wait -Pa
 if ($test.ExitCode -ne 0) { throw 'RampStart self-test failed.' }
 powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 ```
+
+For a taskbar pin that follows local builds, pin `dist\RampStart.exe` in the checkout. Each build replaces that file. A running RampStart detects the replacement and shows **Relaunch** in the sidebar.
 
 The executable embeds the artwork, G13 layouts, pilot and setup guides, launcher license and runtime scripts. Extract the full release ZIP to access editable profiles, maintenance scripts, source and import tools. Routes, reference links, runtime cache and session logs live under `%LOCALAPPDATA%\RampStart`.
 

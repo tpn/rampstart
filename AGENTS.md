@@ -41,7 +41,7 @@ If the pilot already uses Flight Sim Launcher, read its saved settings and previ
 .\RampStart.exe --import-cockpit | Out-Host
 ```
 
-Both commands accept an optional final argument pointing at the old `settings.json`. The sidebar offers the same preview and import. The importer reads local settings, game installations, G13 associations, and the installed profile paths. It creates only missing cards under the current Windows account. Check all imported cards, the FoxVox shortcut and its local `.fvx`, the Tacview choice, and both HidHide lists. The reference rig closes old launchers and the TARGET editor when switching. Review these options with the pilot and save open TARGET edits before a live test. [Cockpit setup](docs/COCKPIT.md) · [FoxVox](docs/pilot/FoxVox.md)
+Both commands accept an optional final argument pointing at the old `settings.json`. **Settings → Hangar & utilities → Import existing cockpit** offers the same preview and import. The importer reads local settings, game installations, G13 associations, and the installed profile paths. It creates only missing cards under the current Windows account. Check all imported cards, the FoxVox shortcut and its local `.fvx`, the Tacview choice, and both HidHide lists. The reference rig closes old launchers and the TARGET editor when switching. Review these options with the pilot and save open TARGET edits before a live test. [Cockpit setup](docs/COCKPIT.md) · [FoxVox](docs/pilot/FoxVox.md)
 
 Use **Control library** to attach the pilot's own guides. The optional [reference importer](tools/Import-LocalPilotReferences.ps1) takes the old launcher's docs folder with `-ReferenceDirectory`. It stores links in local app data. Keep radio profiles, local reference PDFs, device assignments, personal paths, logs and backups out of public commits.
 
@@ -49,7 +49,7 @@ Use **Control library** to attach the pilot's own guides. The optional [referenc
 
 1. Record the pilot's known-working launch target, arguments, working directory, and final process name. Distinguish the simulator install folder from its user configuration folder. For example, DCS stores per-user controls in its active Saved Games tree. Keep the local paths and device identifiers in the pilot's settings.
 2. Run the self-test for the executable you will use. For a release installation, open the path returned above. For a source build, open `dist\RampStart.exe`.
-3. Use **Set up** on the chosen card. A standalone DCS install with a native stick, for example, only needs the pilot's DCS executable. Select **Save**, then **Check**. Use a confirmed final process name for a launcher that hands off to the game. Windows shortcut routes require that name. Direct executable routes can use their own process lifetime.
+3. Use **Set up** on the chosen card. A standalone DCS install with a native stick, for example, only needs the pilot's DCS executable. Select **Save**, then choose **Check** from the card’s **⋯** menu. The same menu provides **Configure**, **Cockpit** and **Tools**. Use a confirmed final process name for a launcher that hands off to the game. Windows shortcut routes require that name. Direct executable routes can use their own process lifetime.
 4. Try the native route with the pilot. Check an axis and a button in the simulator's input screen, then exit and verify a second session can start. Establish this baseline before enabling hardware integrations.
 
 ## Adapt the supplied controller pack
@@ -78,9 +78,9 @@ Look for `"Status":"Ready"` and `"Mutated":false`. This confirms the coordinator
 
 | Change | Files |
 |---|---|
-| Card, setup form, or UI feedback | [MainWindow.xaml](src/RampStart/MainWindow.xaml) and [MainWindow.xaml.cs](src/RampStart/MainWindow.xaml.cs) |
-| Cockpit hardware and ordered startup tools | [CockpitWindow.cs](src/RampStart/CockpitWindow.cs) and [ToolsWindow.cs](src/RampStart/ToolsWindow.cs) |
-| G13 layout or HOTAS diagram | [G13Window.cs](src/RampStart/G13Window.cs) reads LGS XML. [HotasWindow.cs](src/RampStart/HotasWindow.cs) uses BMS/DCS readers and optional local TARGET model data. |
+| Hangar, launch cards or status | [MainWindow.xaml](src/RampStart/MainWindow.xaml), [MainWindow.xaml.cs](src/RampStart/MainWindow.xaml.cs) and [hangar commands](src/RampStart/HangarCommands.cs) |
+| Installation paths, hardware or startup tools | [Installed setup](src/RampStart/InstalledSetupWindow.cs) manages shared paths. [CockpitWindow.cs](src/RampStart/CockpitWindow.cs) and [ToolsWindow.cs](src/RampStart/ToolsWindow.cs) edit individual cards. [BmsMissionDashboard.cs](src/RampStart/BmsMissionDashboard.cs) provides the Falcon tools page. |
+| G13 layout or HOTAS diagram | [G13Window.cs](src/RampStart/G13Window.cs) reads LGS XML. [G13Sheet.cs](src/RampStart/G13Sheet.cs) positions the keys. [HotasWindow.cs](src/RampStart/HotasWindow.cs) uses BMS/DCS bindings and optional installed TARGET models. |
 | Saved fields or how WPF invokes PowerShell | The `Route` model, JSON storage, and coordinator invocation in [Launcher.cs](src/RampStart/Launcher.cs) |
 | Prerequisites, arguments, active-game guard, session lock, process handoff, or exit handling | [Start-FlightSession.ps1](runtime/Start-FlightSession.ps1) and the [session fixtures](tests/Test-FlightSession.ps1) |
 | Files shipped inside the executable | The explicit resource list in [RampStart.csproj](src/RampStart/RampStart.csproj). Rebuild the executable after editing the embedded script. |
@@ -106,6 +106,8 @@ powershell.exe -NoProfile -File .\tests\Test-ReferenceCockpit.ps1
 powershell.exe -NoProfile -File .\tests\Test-RestoreCockpit.ps1
 powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 powershell.exe -NoProfile -File .\tests\Test-Profiles.ps1
+powershell.exe -NoProfile -File .\tests\Test-Hangar.ps1
+powershell.exe -NoProfile -File .\tests\Test-MissionDashboard.ps1
 powershell.exe -NoProfile -File .\tests\Test-SimulatorInputs.ps1
 powershell.exe -NoProfile -File .\tests\Test-Maintenance.ps1
 powershell.exe -NoProfile -File .\tests\Test-WarThunderBridge.ps1

@@ -44,7 +44,7 @@ In a simulator card's cockpit settings select your installed `TARGETGUI.exe` and
 | War Thunder | [WarThunder-LampTest.ps1](maintenance/WarThunder-LampTest.ps1) | [WarThunder-Restore.ps1](maintenance/WarThunder-Restore.ps1) |
 | MSFS 2024 | No supplied lamp test | [MSFS2024-Restore.ps1](maintenance/MSFS2024-Restore.ps1) |
 
-Each lamp test starts its corresponding shipped profile with the configured TARGET executable, waits for its listener, sends a sweep on loopback, clears the lamps and asks TARGET to close. Check the physical lamps during the sweep. If TARGET remains open, choose **STOP PROFILE** and close its window. Testing a locally modified profile requires updating the maintenance script's entry point and protocol for that profile.
+Each test opens the card's selected TARGET profile, verifies that the listener on its configured port belongs to that receiver, then clears the lamps and closes TARGET. Older cards without a selected profile use the shipped entry point. The BMS test cycles the bar for 90 seconds. DCS sweeps in 20% steps and shows the final indicator pattern for two seconds. War Thunder uses 25% steps. Check the physical lamps during the sweep. A custom receiver must understand the same lamp messages or supply its own maintenance script. If TARGET remains open, choose **STOP PROFILE** and close its window.
 
 **Controller restore** reads the local recovery journal. Cloak-only transitions restore the saved switch. Full flight policies restore inverse mode and the device and application lists too. Close TARGET and the simulator before restoring. A clean session has no pending journal.
 

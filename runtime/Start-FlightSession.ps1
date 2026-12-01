@@ -16,17 +16,6 @@ function Get-RouteString($Route, [string]$Name) {
     return $field.Value
 }
 
-function Get-LocalPath([string]$Value, [string]$Field, [string]$PathType) {
-    if ($Value -notmatch '^[A-Za-z]:[\\/]' -or $Value.Substring(2).Contains(':')) {
-        throw "$Field must be a full path on a local drive."
-    }
-    $path = [IO.Path]::GetFullPath($Value)
-    $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path))
-    if ($drive.DriveType -eq 'Network') { throw "$Field must be on a local drive." }
-    if (-not (Test-Path -LiteralPath $path -PathType $PathType)) { throw "$Field was not found: $path" }
-    return $path
-}
-
 function Test-ProcessRunning([string]$Name) {
     $matchesByName = @(Get-Process -Name $Name -ErrorAction SilentlyContinue)
     try { return $matchesByName.Length -gt 0 }
@@ -69,12 +58,10 @@ function Get-FeatureScript([string]$Name) {
 
 function New-AppSpec([string]$Kind, [string]$Path, $Options) {
     $cwd = (Get-RouteString $Options 'WorkingDirectory').Trim()
-    if ($cwd) { $cwd = Get-LocalPath $cwd 'WorkingDirectory' 'Container' }
+    if ($Kind -eq 'TARGET') { $cwd = Get-TargetWorkingDirectory $Path $cwd }
+    elseif ($cwd) { $cwd = Get-LocalPath $cwd 'WorkingDirectory' 'Container' }
     elseif ([IO.Path]::GetExtension($Path) -ne '.lnk') {
         $cwd = [IO.Path]::GetDirectoryName($Path)
-        if ($Kind -eq 'TARGET' -and [IO.Path]::GetFileName($cwd) -in 'x64','x86') {
-            $cwd = [IO.Path]::GetDirectoryName($cwd)
-        }
     }
     return [pscustomobject]@{
         Kind = $Kind
@@ -84,6 +71,8 @@ function New-AppSpec([string]$Kind, [string]$Path, $Options) {
         WorkingDirectory = $cwd
         ReadyPort = 0
         LampPort = 0
+        LampOwner = $null
+        Profile = ''
         BmsRole = ''
         CloseWithSession = $false
         ReuseExisting = $false
@@ -91,6 +80,12 @@ function New-AppSpec([string]$Kind, [string]$Path, $Options) {
 }
 
 function Get-Helpers($Route, [string]$Simulator) {
+    if (Get-RouteString $Route 'LogitechExecutable') {
+        $exe = Get-FilePath $Route 'LogitechExecutable' '.exe'
+        $spec = New-AppSpec 'Logitech' $exe ([pscustomobject]@{})
+        $spec.ReuseExisting = $true
+        $spec
+    }
     $targetProfile = $Route.TargetProfile
     if ($null -ne $targetProfile) {
         if ($targetProfile -isnot [pscustomobject]) { throw 'TargetProfile must be a JSON object.' }
@@ -98,18 +93,13 @@ function Get-Helpers($Route, [string]$Simulator) {
         $tmc = Get-FilePath $targetProfile 'Profile' '.tmc'
         $spec = New-AppSpec 'TARGET' $exe $targetProfile
         $spec.Arguments = '-r "' + $tmc + '"'
+        $spec.Profile = $tmc
         $spec.ReadyPort = Get-ReadyPort $targetProfile
         $lampProfiles = @{ BMS = 'FalconBMS.tmc'; DCS = 'TMHotasLEDSync.tmc'; WarThunder = 'WarThunder.tmc' }
-        $lampPorts = @{ BMS = 2323; DCS = 29914; WarThunder = 29915 }
-        if ([IO.Path]::GetFileName($exe) -eq 'TARGETGUI.exe' -and [IO.Path]::GetFileName($tmc) -eq $lampProfiles[$Simulator] -and
-            $spec.ReadyPort -eq $lampPorts[$Simulator]) { $spec.LampPort = $spec.ReadyPort }
+        if ([IO.Path]::GetFileName($exe) -eq 'TARGETGUI.exe' -and [IO.Path]::GetFileName($tmc) -eq $lampProfiles[$Simulator]) {
+            $spec.LampPort = $spec.ReadyPort
+        }
         $spec.CloseWithSession = $true
-        $spec
-    }
-    if (Get-RouteString $Route 'LogitechExecutable') {
-        $exe = Get-FilePath $Route 'LogitechExecutable' '.exe'
-        $spec = New-AppSpec 'Logitech' $exe ([pscustomobject]@{})
-        $spec.ReuseExisting = $true
         $spec
     }
     if ($null -ne $Route.Companions -and $Route.Companions -isnot [array]) { throw 'Companions must be a JSON array.' }
@@ -138,6 +128,12 @@ function Start-LocalApp($Spec) {
     $start.UseShellExecute = $true
     $start.WorkingDirectory = $Spec.WorkingDirectory
     $start.Arguments = $Spec.Arguments
+    if ($Spec.Kind -in 'TARGET','Logitech' -or $Spec.BmsRole -in 'TrackIR','Bridge' -or
+        ($Spec.BmsRole -eq 'Companion' -and $Spec.Arguments -match '(?:^|\s)--tray(?:\s|$)') -or
+        ($Spec.Kind -eq 'Simulator' -and $Simulator -eq 'WarThunder' -and [IO.Path]::GetFileName($Spec.Path) -eq 'steam.exe') -or
+        ($Spec.Kind -eq 'Companion' -and [IO.Path]::GetFileName($Spec.Path) -eq 'TrackIR5.exe')) {
+        $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
+    }
     if ([IO.Path]::GetExtension($Spec.Path) -eq '.ps1') {
         $start.FileName = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
         $start.Arguments = '-NoLogo -NoProfile -NonInteractive -File "' + $Spec.Path + '" ' + $Spec.Arguments
@@ -203,7 +199,12 @@ function Start-Helper($Spec, $Started, $Transition) {
             }
             if ($Spec.BmsRole -in 'Companion','Briefing','Control') {
                 if (Test-BmsToolReady $Spec $process.Id) { break }
-            } elseif (-not $Spec.ReadyPort -or (Test-Listener $Spec.ReadyPort)) { break }
+            } elseif (-not $Spec.ReadyPort -or (Test-Listener $Spec.ReadyPort)) {
+                if ($Spec.LampPort) {
+                    $Spec.LampOwner = Get-LampListenerIdentity $Spec.LampPort $process $Spec.Profile -AllowOpaqueVendor
+                }
+                break
+            }
             if ($clock.Elapsed.TotalSeconds -ge 40) { throw "$($Spec.Label) did not become ready within 40 seconds." }
             Start-Sleep -Milliseconds 200
         }
@@ -211,17 +212,17 @@ function Start-Helper($Spec, $Started, $Transition) {
     } finally { foreach ($candidate in $old) { $candidate.Dispose() } }
 }
 
-function Close-Helpers($Started, $Transition) {
+function Close-Helpers($Started, $Transition, $Route) {
     for ($i = $Started.Count - 1; $i -ge 0; $i--) {
         $entry = $Started[$i]
         $p = $entry.Process
         try {
             if (-not $entry.Owned -or -not $entry.Spec.CloseWithSession -or $p.HasExited) { continue }
-            if ($entry.Spec.LampPort -and (Test-Listener $entry.Spec.LampPort)) {
+            if ($entry.Spec.LampOwner -and (Test-Listener $entry.Spec.LampPort)) {
                 # A bridge may exit before its quit frame arrives. Clear only an owned stock receiver.
                 $client = $null
                 try {
-                    $client = Connect-LampReceiver $entry.Spec.LampPort $p
+                    $client = Connect-LampReceiver $entry.Spec.LampPort $p $entry.Spec.Profile $entry.Spec.LampOwner
                     Write-LampFrame ($client.GetStream()) 'q'
                     Start-Sleep -Milliseconds 250
                 } catch { Write-Warning "Unable to clear the TARGET lamps: $($_.Exception.Message)" }
@@ -229,10 +230,9 @@ function Close-Helpers($Started, $Transition) {
             }
             if ($p.HasExited) { continue }
             if ($entry.Spec.Kind -eq 'TARGET' -and $Transition.State) { Suspend-TargetHidHide $Transition.State }
-            if ($p.CloseMainWindow() -and $p.WaitForExit(3000)) { continue }
             if ($entry.Spec.Kind -eq 'TARGET') {
-                if (-not $p.HasExited) { Write-Warning 'TARGET is still open. Select STOP PROFILE and close it before the next session.' }
-            } elseif (-not $p.HasExited) {
+                if (!(Close-SessionTarget $p 20000)) { Write-Warning 'TARGET is still open. Select STOP PROFILE and close it before the next session.' }
+            } elseif (-not ($p.CloseMainWindow() -and $p.WaitForExit(3000)) -and -not $p.HasExited) {
                 $p.Kill()
                 if (-not $p.WaitForExit(5000)) { Write-Warning "$($entry.Spec.Label) is still running." }
             }
@@ -242,7 +242,11 @@ function Close-Helpers($Started, $Transition) {
     if ($Transition.State -and [IO.File]::Exists($Transition.State.RecoveryPath)) {
         if (($Transition.ProcessName -and (Test-ProcessRunning $Transition.ProcessName)) -or (Test-ProcessRunning 'TARGETGUI') -or (Test-ProcessRunning 'TARGETScriptEditor')) {
             Write-Warning 'TARGET is still open. HidHide recovery was retained. Close TARGET before restoring the saved cloak state.'
-        } else { Complete-TargetHidHideTransition $Transition.State }
+            return
+        }
+        try { Assert-LampReceiversClosed $Route }
+        catch { Write-Warning "$($_.Exception.Message) HidHide recovery was retained."; return }
+        Complete-TargetHidHideTransition $Transition.State
     }
 }
 
@@ -345,7 +349,10 @@ $journal = Join-Path $env:LOCALAPPDATA 'RampStart\target-hidhide-restore.json'
 $builtInRestore = $false
 if ($maintenance) {
     $field = $Action + 'Script'
-    if (Get-RouteString $route $field) {
+    if ($Action -eq 'Restore' -and @(Get-LegacyHidHideJournals).Count) {
+        $builtInRestore = $true
+        $hidScript = Get-FeatureScript 'TargetHidHide.ps1'
+    } elseif (Get-RouteString $route $field) {
         $path = Get-FilePath $route $field '.ps1'
         $primary = New-AppSpec $Action $path ([pscustomobject]@{})
     } elseif ($Action -eq 'Restore' -and [IO.File]::Exists($journal)) {
@@ -451,10 +458,12 @@ try {
     Assert-NoGame $expected
     if ($switchControllers) {
         if ($transition.Cli -or $route.TargetProfile -or $closeStale -or $maintenance) {
-            foreach ($record in 'FlightSimLauncher\target-hidhide-restore.json','FalconBMS-HidHide\restore.json') {
-                if ([IO.File]::Exists((Join-Path $env:LOCALAPPDATA $record))) {
-                    throw 'Flight Sim Launcher has an unfinished controller recovery. Close TARGET and use Restore controllers in the original launcher before continuing.'
-                }
+            $legacy = @(Get-LegacyHidHideJournals)
+            if ($legacy.Count) {
+                if ($Action -ne 'Restore') { throw 'Flight Sim Launcher has an unfinished controller recovery. Close TARGET and choose Restore controllers before continuing.' }
+                . (Get-FeatureScript 'TargetHidHide.ps1')
+                Restore-LegacyHidHide $route $legacy $journal
+                return
             }
         }
         $activeTarget = (Test-ProcessRunning 'TARGETGUI') -or (Test-ProcessRunning 'TARGETScriptEditor')
@@ -474,6 +483,7 @@ try {
     }
     if ($maintenance) {
         if ($transition.State) {
+            Assert-LampReceiversClosed $route
             Complete-TargetHidHideTransition $transition.State
             $transition.State = $null
         }
@@ -503,6 +513,12 @@ try {
         if ($errors.Result.Trim()) { Write-Warning $errors.Result.Trim() }
         Write-Output "$Action completed."
         return
+    }
+    if (@($helpers | Where-Object LampPort).Count) {
+        $listeners = @(Get-ListeningPorts)
+        foreach ($port in 2323,29914,29915) {
+            if ($port -in $listeners) { throw "A flight-sim lamp receiver already uses port $port. Close its session before switching." }
+        }
     }
     if ($transition.Policy -and !$route.TargetProfile) { Enable-HidHideFlight $transition.State $transition.Policy }
     foreach ($helper in $helpers) { Start-Helper $helper $started $transition }
@@ -565,14 +581,14 @@ try {
     }
     # Allow a short same-name process handoff during game startup or shutdown.
     $quiet = [Diagnostics.Stopwatch]::StartNew()
-    while ($quiet.Elapsed.TotalSeconds -lt 2) {
+    while ($quiet.Elapsed.TotalSeconds -lt 3) {
         if (Test-ProcessRunning $game) { $quiet.Restart() }
         Start-Sleep -Milliseconds 250
     }
 } finally {
     try {
         try { if ($mic) { Stop-FoxVoxMicMonitor $mic } }
-        finally { Close-Helpers $started $transition }
+        finally { Close-Helpers $started $transition $route }
     }
     finally {
         if ($null -ne $starter) { $starter.Dispose() }

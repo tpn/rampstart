@@ -11,6 +11,16 @@
     "profiles/foxy/RampStart-View.tmj",
     "profiles/trackir/RampStart Cockpit.xml"
   ],
+  "LegacyGuides": [
+    "docs/g13-reference.html",
+    "docs/dcs-f16-controls.txt",
+    "docs/dcs-naval-controls.html",
+    "docs/war-thunder-controls.html",
+    "docs/bms-4.38.2-upgrade-20261116.html",
+    "docs/bms-feedback.txt",
+    "docs/bms-tools.txt",
+    "docs/support-matrix.html"
+  ],
   "PreviousDocuments": {
     "docs/g13-reference.html": "docs/pilot/Controls.md",
     "docs/dcs-f16-controls.txt": "docs/pilot/Controls.md",

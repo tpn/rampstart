@@ -51,3 +51,5 @@ Each apply that changes settings prints its backup folder under `backups\cockpit
 If the previous release folder has already moved or been deleted, pass its original absolute path with `-PreviousPackRoot` so the restore can recognize its links. Installed TrackIR profile XML files appear alongside the packaged reference materials.
 
 If the pilot selected the original launcher's Falcon/FoxVox voice-menu PDF, this migration keeps a byte-for-byte local copy in `personal\documents` and reconnects its dashboard button. The public audio setup sheet is available separately.
+
+Passing `-LegacyLibraryRoot` also restores the original stand-alone cockpit and BMS tools guides when present. The control library opens those local documents from its named simulator buttons, including the pilot's upgrade report and support notes. A fresh installation can open the included guides and generate the complete BMS/DCS G13 comparison from its selected Logitech profiles.

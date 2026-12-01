@@ -239,6 +239,15 @@
           "sound_id": 0
         },
         {
+          "button_index": 7,
+          "assignment_index": 1,
+          "shift_state": "Shifted",
+          "trigger": "Press",
+          "callback_name": "SimRadarAAModeStep",
+          "invoke": "Default",
+          "sound_id": 0
+        },
+        {
           "button_index": 8,
           "assignment_index": 0,
           "shift_state": "Unshifted",

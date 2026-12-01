@@ -60,9 +60,13 @@ function Set-HidHideConfiguration($State, $Desired) {
     }
 }
 
-function Read-HidHideJournal([string]$RecoveryPath) {
+function Read-HidHideJournal([string]$RecoveryPath, [switch]$LegacyFull) {
     $saved = Get-Content -LiteralPath $RecoveryPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($saved.Cloak -isnot [bool]) { throw "Invalid HidHide recovery file: $RecoveryPath" }
+    if ($LegacyFull) {
+        if ($saved.Apps -isnot [array] -or $saved.PSObject.Properties['Applications']) { throw 'Invalid Falcon HidHide application list.' }
+        $saved | Add-Member -NotePropertyName Applications -NotePropertyValue $saved.Apps
+    }
     $fullKeys = @('Inverse','Applications','Devices' | Where-Object { $saved.PSObject.Properties[$_] })
     if ($fullKeys.Count) {
         if ($saved.Inverse -isnot [bool] -or $saved.Applications -isnot [array] -or $saved.Devices -isnot [array]) {

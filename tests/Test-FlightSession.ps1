@@ -149,6 +149,7 @@ class CloakFixture {
     Save-Route $cockpit
     $check = & $runner -Simulator BMS -SettingsPath $settings | ConvertFrom-Json
     Assert ($check.Mutated -eq $false -and $check.Helpers.Count -eq 4) 'Check did not report the enabled cockpit helpers.'
+    Assert ($check.Helpers[0] -eq [IO.Path]::GetFileName($lgs) -and $check.Helpers[1] -eq [IO.Path]::GetFileName($targetGui)) 'LGS must start before the TARGET profile'
     Assert (-not [IO.File]::Exists($events) -and -not [IO.File]::Exists($recovery)) 'Check started a helper or suspended HidHide.'
     Assert ([IO.File]::ReadAllText($bmsConfig) -ceq 'set g_bTacviewRealTime 0') 'Check changed Tacview.'
 
@@ -233,7 +234,22 @@ if ((Get-Content (Join-Path $PSScriptRoot 'mock dev')) -ne 'HID\NATIVE') { exit 
     [IO.File]::WriteAllText($legacyRecovery,'retained private recovery fixture')
     Assert-Failure { & $runner -Simulator MSFS2024 -Action Launch -SettingsPath $settings } 'unfinished controller recovery'
     Assert (![IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($legacyRecovery) -ceq 'retained private recovery fixture') 'Overwrote an interrupted private session'
-    [IO.File]::Delete($legacyRecovery)
+    $legacyCloak = Join-Path $env:LOCALAPPDATA 'FlightSimLauncher\target-hidhide-restore.json'
+    [void][IO.Directory]::CreateDirectory((Split-Path $legacyCloak -Parent))
+    [IO.File]::WriteAllText($legacyCloak,'{"Cloak":"invalid"}')
+    @{Cloak=$false; Inverse=$true; Apps=@($probe); Devices=@('HID\LEGACY')} |
+        ConvertTo-Json | Set-Content -LiteralPath $legacyRecovery -Encoding UTF8
+    Assert-Failure { & $runner -Simulator MSFS2024 -Action Restore -SettingsPath $settings } 'Invalid HidHide recovery file'
+    Assert ([IO.File]::Exists($legacyRecovery) -and [IO.File]::Exists($legacyCloak) -and
+        (Get-Content (Join-Path $temp 'mock inv')) -eq '--inv-off') 'A malformed outer journal allowed a partial restore'
+    [IO.File]::WriteAllText($legacyCloak,'{"Cloak":true}')
+    & $runner -Simulator MSFS2024 -Action Restore -SettingsPath $settings | Out-Null
+    Assert (![IO.File]::Exists($legacyRecovery) -and ![IO.File]::Exists($legacyCloak) -and (Get-Content $cloak) -eq '--cloak-on' -and
+        (Get-Content (Join-Path $temp 'mock inv')) -eq '--inv-on' -and (Get-Content (Join-Path $temp 'mock app')) -eq $probe -and
+        (Get-Content (Join-Path $temp 'mock dev')) -eq 'HID\LEGACY') 'Failed to restore the nested legacy journals in order'
+    [IO.File]::WriteAllText($cloak,'--cloak-off')
+    [IO.File]::WriteAllText((Join-Path $temp 'mock inv'),'--inv-off')
+    [IO.File]::WriteAllText((Join-Path $temp 'mock dev'),'HID\PRIOR')
     & $runner -Simulator MSFS2024 -Action Launch -SettingsPath $settings | Out-Null
     Assert (![IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($cloak) -eq '--cloak-off' -and
         (Get-Content (Join-Path $temp 'mock inv')) -eq '--inv-off' -and (Get-Content (Join-Path $temp 'mock dev')) -eq 'HID\PRIOR') 'Native MSFS failed to restore the original flight policy'
@@ -490,6 +506,12 @@ class FlightFixture {
     [IO.File]::WriteAllLines($stockProfile,@('2323',(Join-Path $temp 'stock events'),$releaseTarget,$frame))
     Save-Route @{ Target = $fixture; Arguments = ('record "{0}" "ok"' -f $record); TargetProfile = @{ Executable = $fixtureGui; Profile = $stockProfile; ReadyPort = 2323 } }
     try {
+        $otherReceiver = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,29914)
+        try {
+            $otherReceiver.Start()
+            Assert-Failure { & $runner -Simulator BMS -Action Launch -SettingsPath $settings } 'already uses port 29914'
+            Assert (![IO.File]::Exists((Join-Path $temp 'stock events'))) 'A competing receiver still let TARGET launch'
+        } finally { $otherReceiver.Stop() }
         & $runner -Simulator BMS -Action Launch -SettingsPath $settings | Out-Null
         Assert ([IO.File]::Exists($frame) -and [IO.File]::ReadAllText($frame) -eq '3,0,113') 'Normal flight shutdown missed the final LED clear frame.'
     } finally {
