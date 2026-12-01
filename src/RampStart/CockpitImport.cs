@@ -201,7 +201,7 @@ namespace RampStart
         internal static int RunCommand(bool apply, string settingsPath)
         {
             var import = Discover(settingsPath);
-            Console.WriteLine(import.Summary);
+            Console.WriteLine(import.Summary.Replace(" · ", " | "));
             if (apply) Console.WriteLine(import.Save(Launcher.DataDirectory));
             return import.routes.Count > 0 ? 0 : 1;
         }
