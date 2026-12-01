@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FoxVox audio check for Falcon BMS</title>
+<style>
+@page { size: letter; margin: 18mm 19mm; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 42rem; padding: 2rem 1rem; font: 17px/1.45 "Segoe UI", sans-serif; color: #172e39; }
+h1 { font-size: 34px; line-height: 1.12; margin: 0 0 10px; }
+h2 { font-size: 20px; padding-top: 11px; margin: 17px 0 4px; border-top: 1px solid #859ca5; }
+p { margin: 0 0 8px; }
+ol { padding-left: 1.5em; margin: 5px 0 0; }
+li { padding-left: 2px; margin-bottom: 5px; }
+dt { font-weight: 650; margin-top: 6px; }
+dd { margin-left: 0; }
+@media print { body { max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+<h1>FoxVox audio check</h1>
+<p>Use this sheet to verify microphone selection and profile loading before opening Falcon BMS.</p>
+
+<h2>Check the desktop microphone</h2>
+<ol>
+  <li>Open <b>Windows Settings → System → Sound → Input</b>. Select your usual microphone and speak. Watch the input meter.</li>
+  <li>Open FoxVox, select the same microphone and load the intended <b>.fvx</b> profile. In its recognition display, try a harmless entry you already know. Keep the simulator closed during this check.</li>
+</ol>
+
+<h2>Check the Falcon card</h2>
+<ol>
+  <li>Open <b>Falcon BMS tools → FoxVox → Configure</b>. Select your radio shortcut or choose the FoxVox executable and profile. Save the tool.</li>
+  <li>Close FoxVox, then use <b>Launch</b> on its tool card. Check which profile opened. Turn on <b>Start with the simulator</b> if you want FoxVox on each Falcon launch.</li>
+</ol>
+
+<h2>Check a VR microphone</h2>
+<ol>
+  <li>Connect your headset, start SteamVR and repeat the Windows input-meter check with its microphone.</li>
+  <li>In <b>Cockpit → Falcon BMS</b>, enable the headset microphone option. During a BMS VR session, check recognition with the headset. After exiting, verify that FoxVox can hear the original microphone again.</li>
+</ol>
+
+<h2>If a check fails</h2>
+<dl>
+  <dt>The Windows input meter stays still</dt>
+  <dd>Check the physical mute switch, input device and microphone access in Windows.</dd>
+  <dt>Windows hears you but FoxVox uses the wrong profile</dt>
+  <dd>Inspect the selected shortcut’s profile argument. Close an already-running FoxVox instance so RampStart can start it with the chosen profile.</dd>
+</dl>
+</body>
+</html>

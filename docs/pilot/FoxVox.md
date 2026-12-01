@@ -2,6 +2,8 @@
 
 Use the FoxVox installation and radio profile that already work on your Windows PC. Start FoxVox once by hand, select your microphone and load your own `.fvx` file. Use Windows **Settings → System → Sound → Input** to check the input level and device selection. Confirm FoxVox recognizes a familiar entry in its own recognition display before starting a flight.
 
+The reference cockpit runs a personalized copy of Foxster's **Falcon BMS 4.38 v1.3.1** library. On a fresh PC, obtain the matching library from the author and keep its plugins and media beside your edited profile in their original relative locations. RampStart's staging helper preserves an existing profile byte for byte, can relocate its Windows feedback sounds, and can generate an independent microphone-check example for a first installation. [Foxster's downloads](https://foxster.itch.io/foxvox-libraries) · [Profile staging and customization](../../profiles/foxvox/README.md)
+
 ## Connect FoxVox to the Falcon card
 
 1. Open **Falcon BMS tools** and select **Find installed tools**. RampStart looks for a local **FoxVox BMS Radios** shortcut in the desktop’s **BMS Tools** folder, directly on the desktop, or in the user’s **Start Menu → Programs → BMS Tools** folder.

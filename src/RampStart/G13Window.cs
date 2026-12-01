@@ -81,16 +81,18 @@ namespace RampStart
         {
             var html = new StringBuilder();
             html.Append(@"<!doctype html><html lang=""en""><meta charset=""utf-8""><title>RampStart G13 layouts</title><style>
-@page{size:landscape;margin:9mm}*{box-sizing:border-box}body{font:14px 'Segoe UI',sans-serif;color:#152e39;background:white;margin:0}
-main{max-width:1080px;margin:auto;padding:8px}h1{font-size:22px;margin:0 0 10px}.row{display:flex;justify-content:center;gap:4px;margin:4px 0}
-.key{width:13.6%;padding:5px 6px;border:1px solid #94a9af;border-radius:4px;overflow-wrap:anywhere}
-.key b,.key small{display:block}.key small{font:11px Consolas,monospace;color:#38505a}.key span{color:#344c56;font-size:12px}
-section{margin:22px 0}.help{margin:12px 0 22px}@media print{main{max-width:none;padding:0}section{margin:0;break-before:page}
+@page{size:landscape;margin:10mm}*{box-sizing:border-box}body{font:16px/1.25 'Segoe UI',sans-serif;color:#182e37;background:white;margin:0}
+main{max-width:1120px;margin:auto;padding:8px}h1{font-size:30px;line-height:1.15;margin:0 0 15px;padding-bottom:9px;border-bottom:2px solid #345968}
+.row{display:flex;justify-content:center;gap:5px;margin:5px 0}.row:last-child{margin-top:14px}
+.key{width:13.7%;min-height:80px;padding:6px 8px;border:1px solid #8a9da5;border-radius:5px;overflow-wrap:anywhere}
+.key b,.key small{display:block}.key small{font:600 13px Consolas,monospace;color:#3f626f;margin-bottom:4px}.key span{color:#344c56;font-size:13px}
+section{margin:24px 0 36px}.help{margin:12px 0 22px}@media print{main{max-width:none;padding:0}section{margin:0;break-before:page}
 section:first-of-type{break-before:auto}.help{display:none}.row{break-inside:avoid}}</style><main>
 <p class=""help"">Use your browser’s Print command to print the three banks or save them as a PDF. Choose a page range to print one bank.</p>");
             for (int mode = 1; mode <= 3; mode++) {
                 var map = ReadBank(id, local, mode, out var labels);
-                html.Append("<section><h1>").Append(WebUtility.HtmlEncode(id)).Append(" · Logitech G13 · M").Append(mode).Append("</h1>");
+                string title = id == "WarThunder" ? "War Thunder" : id == "BMS" ? "Falcon BMS" : id == "DCS" ? "DCS World" : id;
+                html.Append("<section><h1>").Append(WebUtility.HtmlEncode(title)).Append(" · Logitech G13 · M").Append(mode).Append("</h1>");
                 int number = 1;
                 foreach (int length in RowSizes) {
                     html.Append("<div class=\"row\">");

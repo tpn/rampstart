@@ -13,8 +13,16 @@ namespace RampStart
         public static int Main(string[] args)
         {
             bool selfTest = args.Length == 1 && args[0] == "--self-test";
+            bool stageReference = args.Length > 0 && args[0] == "--stage-reference";
             try
             {
+                if (stageReference) {
+                    if (args.Length < 3 || args.Length > 4)
+                        throw new ArgumentException("Pass a reference manifest, staging folder and optional local path overrides file.");
+                    foreach (var message in ReferenceCockpit.Stage(args[1], args[2], args.Length == 4 ? args[3] : null))
+                        Console.WriteLine(message);
+                    return 0;
+                }
                 var app = new Application();
                 if (args.Length > 0 && (args[0] == "--preview-import" || args[0] == "--import-cockpit")) {
                     if (args.Length > 2) throw new ArgumentException("Pass one optional path to the original settings.json.");
@@ -27,7 +35,7 @@ namespace RampStart
             }
             catch (Exception ex)
             {
-                if (selfTest || Array.Exists(args, a => a.EndsWith("import") || a == "--import-cockpit")) Console.Error.WriteLine(ex.ToString());
+                if (selfTest || stageReference || Array.Exists(args, a => a.EndsWith("import") || a == "--import-cockpit")) Console.Error.WriteLine(ex.ToString());
                 else MessageBox.Show(ex.Message, "RampStart", MessageBoxButton.OK, MessageBoxImage.Error);
                 return 1;
             }

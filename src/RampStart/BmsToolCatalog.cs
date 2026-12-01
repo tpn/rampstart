@@ -19,7 +19,8 @@ namespace RampStart
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var apps = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "Apps");
-            if (string.IsNullOrWhiteSpace(toolsRoot)) toolsRoot = Path.Combine(apps, "BMS-Tools");
+            bool useDefaultTools = string.IsNullOrWhiteSpace(toolsRoot);
+            if (useDefaultTools) toolsRoot = Path.Combine(apps, "BMS-Tools");
             else apps = Path.GetDirectoryName(Path.GetFullPath(toolsRoot).TrimEnd(Path.DirectorySeparatorChar)) ?? apps;
 
             Companion Tool(string key, string role, string name, string candidate, string args = "", int port = 0, bool close = false)
@@ -31,7 +32,7 @@ namespace RampStart
                     ReadyPort = port, Enabled = false, ReuseExisting = role != "EZBoards", CloseWithSession = close };
             }
 
-            var fox = Tool("foxvox", "FoxVox", "FoxVox", File.Exists(route.FoxVoxExecutable) ? route.FoxVoxExecutable : null);
+            var fox = Tool("foxvox", "FoxVox", "FoxVox", Existing(route.FoxVoxExecutable, Path.Combine(toolsRoot, "FoxVox", "FoxVox.exe")));
             if (foxShortcut == null)
             {
                 var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
@@ -53,14 +54,16 @@ namespace RampStart
             string bridge = string.IsNullOrWhiteSpace(route.FalconRoot) ? null :
                 Existing(Path.Combine(route.FalconRoot, "Hotas", "TARGET", "BMS2Target.exe"));
             return new List<Companion> {
-                Tool("companion", "Companion", "BMS Companion", Versioned(toolsRoot, "BMS-Companion-", @"BMS Companion\BMS Companion.exe"), "--tray", CompanionPort()),
+                Tool("companion", "Companion", "BMS Companion", Existing(
+                    useDefaultTools ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"BMS Companion\BMS Companion.exe") : null,
+                    Versioned(toolsRoot, "BMS-Companion-", @"BMS Companion\BMS Companion.exe")), "--tray", CompanionPort()),
                 fox,
                 Tool("trackir", "TrackIR", "TrackIR", Existing(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "TrackIR5", "TrackIR5.exe"))),
                 Tool("bms2target", "Bridge", "BMS2Target", bridge, close: true),
                 Tool("control", "Control", "BMS Control", Versioned(Path.Combine(apps, "FalconBMSControl"), "", "falcon-bms-control-server.exe"), close: true),
                 Tool("ezboards", "EZBoards", "EZBoards", Versioned(Path.Combine(apps, "EZBoards"), "v", "Update-Kneeboards.ps1"), "-Watch", close: true),
                 Tool("cards", "Cards", "BMS Cards", Versioned(toolsRoot, "BMS-Cards-", @"BMS-Cards\BMS-Cards.exe")),
-                Tool("tactical", "Tactical", "Tactical Vector", Existing(Path.Combine(local, "Tactical Vector", "Tactical Vector.exe"),
+                Tool("tactical", "Tactical", "Tactical Vector", Existing(Path.Combine(apps, "Tactical Vector", "mission-planner.exe"), Path.Combine(local, "Tactical Vector", "Tactical Vector.exe"),
                     Path.Combine(local, "Programs", "Tactical Vector", "Tactical Vector.exe"))),
                 Tool("aerograph", "AeroGraph", "AeroGraph", Existing(Path.Combine(local, "Programs", "AeroGraph", "AeroGraph.exe"))),
                 Tool("html", "Briefing", "HTML Briefing", Versioned(toolsRoot, "HTML-Briefing-", @"html_brief_win\html_brief.exe"), "--no-browser", 8000)

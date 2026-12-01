@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <LangVersion>latest</LangVersion>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Description>A Windows flight sim launcher you can adapt to your own cockpit.</Description>
     <ApplicationIcon>..\..\assets\RampStart.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

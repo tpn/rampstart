@@ -1,0 +1,46 @@
+{
+  "SchemaVersion": 1,
+  "RadioReference": "docs/pilot/Radio-setup.pdf",
+  "HidHide": {
+    "Products": ["VID_046D&PID_C26E", "VID_046D&PID_C278", "VID_045E&PID_0B13"],
+    "Inverse": true,
+    "IncludeMsfsStore": true
+  },
+  "Routes": [
+    {
+      "Id": "BMS",
+      "TargetProfile": "profiles/target/BMS/FalconBMS.tmc",
+      "LogitechProfile": "profiles/logitech-g13/BMS.xml",
+      "ReadyPort": 2323,
+      "Start": ["Companion", "FoxVox", "TrackIR", "Bridge"],
+      "EnableBmsTacview": true,
+      "FoxVoxVrMic": true,
+      "CloseStaleLaunchers": true,
+      "CloseTargetEditor": true
+    },
+    {
+      "Id": "DCS",
+      "TargetProfile": "profiles/target/DCS/TMHotasLEDSync.tmc",
+      "LogitechProfile": "profiles/logitech-g13/DCS.xml",
+      "ReadyPort": 29914,
+      "Start": ["TrackIR"],
+      "CloseStaleLaunchers": true,
+      "CloseTargetEditor": true
+    },
+    {
+      "Id": "WarThunder",
+      "TargetProfile": "profiles/target/WarThunder/WarThunder.tmc",
+      "LogitechProfile": "profiles/logitech-g13/WarThunder.xml",
+      "ReadyPort": 29915,
+      "Start": ["TrackIR", "Telemetry"],
+      "CloseStaleLaunchers": true,
+      "CloseTargetEditor": true
+    },
+    {
+      "Id": "MSFS2024",
+      "Start": ["TrackIR"],
+      "CloseStaleLaunchers": true,
+      "CloseTargetEditor": true
+    }
+  ]
+}

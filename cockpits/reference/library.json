@@ -1,0 +1,29 @@
+{
+  "References": [
+    "docs/pilot/Controls.md",
+    "docs/pilot/g13/BMS.pdf",
+    "docs/pilot/g13/DCS.pdf",
+    "docs/pilot/g13/WarThunder.pdf",
+    "docs/pilot/FoxVox.md",
+    "docs/pilot/Radio-setup.pdf",
+    "docs/COCKPIT.md",
+    "profiles/simulator-input/README.md",
+    "profiles/foxy/RampStart-View.tmj",
+    "profiles/trackir/RampStart Cockpit.xml"
+  ],
+  "PreviousDocuments": {
+    "docs/g13-reference.html": "docs/pilot/Controls.md",
+    "docs/dcs-f16-controls.txt": "docs/pilot/Controls.md",
+    "docs/dcs-naval-controls.html": "docs/pilot/Controls.md",
+    "docs/war-thunder-controls.html": "docs/pilot/Controls.md",
+    "docs/bms-tools.txt": "docs/COCKPIT.md",
+    "docs/layouts/index.html": "docs/pilot/Controls.md",
+    "docs/layouts/WT-M1-M2-M3.png": "docs/pilot/g13/WarThunder.pdf",
+    "docs/layouts/BMS-M1.png": "docs/pilot/g13/BMS.pdf",
+    "docs/layouts/BMS-M2.png": "docs/pilot/g13/BMS.pdf",
+    "docs/layouts/BMS-M3.png": "docs/pilot/g13/BMS.pdf",
+    "docs/layouts/DCS-M1.png": "docs/pilot/g13/DCS.pdf",
+    "docs/layouts/DCS-M2.png": "docs/pilot/g13/DCS.pdf",
+    "docs/layouts/DCS-M3.png": "docs/pilot/g13/DCS.pdf"
+  }
+}

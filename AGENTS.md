@@ -28,6 +28,10 @@ If the checkout's version has no published binary, use a published tag's full ZI
 
 ## Configure before changing code
 
+When the pilot wants the demonstrated cockpit, start with the [reference manifest and restore guide](cockpits/reference/README.md). Review the four cards, startup tools, HidHide product list and TARGET editor-close setting with the pilot. For another rig, adapt the manifest or configure a single native card. After plan approval, run `.\Restore-Cockpit.ps1` for discovery and preview. Use `-DataDirectory` for a separate trial and `-OverridesPath` for the pilot's local install paths. Review the output before `-Apply`. The restore downloads the matching binary on a source-only clone. On a new installation, verify every intended card with **Check**, then test one simulator with the pilot present. Export bindings and record controller visibility before importing device profiles or starting a live session.
+
+Prefer an installed FoxVox shortcut or the pilot's working `.fvx` alongside its own plugins and audio. The [FoxVox example](profiles/foxvox/README.md) is for testing profile loading. Install the original radio library separately when reproducing the reference rig. The public [pilot library index](cockpits/reference/library.json) contains the guides and printable sheets. Keep local install overrides, Foxy packs made from a pilot's own files, and runtime state under their Windows account.
+
 ### Import an existing cockpit
 
 If the pilot already uses Flight Sim Launcher, read its saved settings and preview the migration from the new **RampStart** executable. In its extracted release folder run the first command. Use the second after the pilot approves the preview.
@@ -97,6 +101,9 @@ Run the full coordinator fixtures with simulators, BMS Launcher and TARGET close
 powershell.exe -NoProfile -File .\tests\Test-BmsTacview.ps1
 powershell.exe -NoProfile -File .\tests\Test-TargetHidHide.ps1
 powershell.exe -NoProfile -File .\tests\Test-FoxVoxVrMic.ps1
+powershell.exe -NoProfile -File .\tests\Test-FoxVoxProfile.ps1
+powershell.exe -NoProfile -File .\tests\Test-ReferenceCockpit.ps1
+powershell.exe -NoProfile -File .\tests\Test-RestoreCockpit.ps1
 powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 powershell.exe -NoProfile -File .\tests\Test-Profiles.ps1
 powershell.exe -NoProfile -File .\tests\Test-SimulatorInputs.ps1

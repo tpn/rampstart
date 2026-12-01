@@ -34,6 +34,15 @@ A Windows flight sim launcher you adapt to your own cockpit with a coding agent.
 
 3. **Review the plan and start with one working simulator.** Once you approve, your agent can run `.\tools\Get-RampStartRelease.ps1` and self-test the launcher. **You can do this without Visual Studio.** The helper downloads the matching release ZIP, verifies its SHA256 checksum, and extracts the executable, profiles and guides together. [Agent instructions and commands](AGENTS.md#run-the-windows-release) · [GitHub Releases](https://github.com/tpn/rampstart/releases/latest)
 
+**To reproduce the cockpit shown below**, run the preview from the clone or the extracted Windows release. It discovers installed games and tools, reports missing paths, and shows what it would save. Run it again with `-Apply` to add the four reference cards and the offline pilot library. Existing cards keep their startup choices.
+
+```powershell
+.\Restore-Cockpit.ps1
+.\Restore-Cockpit.ps1 -Apply
+```
+
+The [reference cockpit](cockpits/reference/README.md) includes the card definitions, printable G13 layouts, and instructions for reconnecting your FoxVox library. The restore works on a PC that has never run the original launcher.
+
 <a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="900" alt="Public RampStart hangar with example configured startup tools, per-simulator cockpit settings, and navigation"></a>
 
 ## A configured cockpit

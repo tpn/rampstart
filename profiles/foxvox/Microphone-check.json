@@ -1,0 +1,34 @@
+{
+  "Name": "RampStart microphone check",
+  "Dictionary": "",
+  "Culture": "en-US",
+  "DefaultTTS": { "TtsText": null, "Settings": { "Volume": 100 } },
+  "Plugins": [],
+  "AliasSettings": {},
+  "CancellationCommand": { "VoiceCommandKeys": [] },
+  "PauseRecognitionCommand": { "VoiceCommandKeys": [{ "Keys": [{ "Key": "pause ramp start listening" }] }] },
+  "ResumeRecognitionCommand": { "VoiceCommandKeys": [{ "Keys": [{ "Key": "resume ramp start listening" }] }] },
+  "NewAliasCommand": { "VoiceCommandKeys": [] },
+  "SpellCommand": { "VoiceCommandKeys": [] },
+  "Configurations": [{ "Id": "cfe52dda-283f-4a74-8f37-0746caeaea1a", "Name": "Microphone check" }],
+  "KeyConfigurations": [{ "Id": "0df68442-c42a-4ec9-aeec-d094a38fc2fc", "Name": "Default" }],
+  "CommandGroups": [{
+    "Name": "Microphone",
+    "Configurations": [{ "Id": "cfe52dda-283f-4a74-8f37-0746caeaea1a", "Disabled": false }],
+    "Commands": [{
+      "Name": "Microphone check",
+      "VoiceCommandKeys": [{ "Keys": [{ "Key": "ramp start microphone check" }] }],
+      "Outputs": [{
+        "Name": "Record microphone check",
+        "Variables": { "Variables": [{ "Name": "RampStartMicrophone", "Value": "heard" }] }
+      }]
+    }]
+  }],
+  "KeyCommandGroups": [],
+  "VariableKeys": [],
+  "VariableInits": [],
+  "Outputs": [],
+  "AltDeviceNames": [],
+  "StartVoiceEnabled": true,
+  "StartKeyEnabled": false
+}

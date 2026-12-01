@@ -6,23 +6,39 @@ Open **G13 layouts**, choose the simulator and select M1, M2 or M3. The rows fol
 
 **Printable sheets** opens a local, ink-friendly page with one bank per sheet. Use the browser’s Print command to select a printer, save a PDF or print a single bank. After editing a binding in LGS, export the XML again and reopen the sheets to see the change.
 
+For the stock profiles, choose a simulator under **Control library → Included sheets** and select **Open PDF**. The same three-page sheets are in the checkout and release ZIP. Pages 1, 2 and 3 match M1, M2 and M3. War Thunder deliberately repeats the same layout on all three banks. [Falcon BMS](g13/BMS.pdf) · [DCS World](g13/DCS.pdf) · [War Thunder](g13/WarThunder.pdf)
+
+To update the published sheets after editing the stock profiles or their captions, rebuild the launcher, then run `.\tools\New-PrintableReferences.ps1` from the checkout. The script uses the launcher's printable layout and a local Edge or Chrome installation. It also prints the editable [FoxVox audio check](Radio-setup.html) to a [one-page PDF](Radio-setup.pdf).
+
 ## Falcon BMS
 
 Open **BMS HOTAS** and select the stick, throttle or panel. The list reads the F-16 device bindings in the BMS installation selected on the card. The throttle diagram combines those assignments with the selected TARGET script. Select a knob on the list to check its mapping. The reference TARGET profile reverses the Viper TQS MAN RNG and ANT ELEV axes. Check their direction on the simulator’s input screen with your own calibration.
+
+In Launcher V3, move the Warthog stick and check pitch and roll on its physical device. Move the combined throttle through idle and advance each pedal separately. Check the left and right wheel brake bars both release at rest. Save the calibration with the same devices visible that you plan to use in flight. Leave the TARGET device active until Launcher V3 exits and finishes saving.
 
 ## DCS World
 
 Open **DCS HOTAS** and select the aircraft you are flying. The viewer reads that aircraft’s files in your active Saved Games folder. The supplied mappings cover the F-16C, F/A-18C and both F-14 pilot profiles. Check a control in both its normal and paddle layers. In the included profile the paddle changes the speed wheel to TrackIR center and pause. If a binding differs from your DCS Controls screen, check the aircraft, the device column and the TARGET profile selected on the DCS card.
 
+### F-16C
+
+Select **F-16C_50** in the viewer. In DCS **Options → Controls → Axis Commands**, move pitch, roll, thrust and each toe brake independently. Clear duplicate assignments in other device columns after saving your own bindings. The G13’s custom chords use this aircraft’s keyboard diff. If G1 pauses TrackIR but the keypad has no effect in the aircraft, check the active LGS game association and the F-16C keyboard diff.
+
+### Hornet and Tomcat
+
+Choose **FA-18C_hornet**, **F-14** or **F-14BU** in the viewer. The Tomcat layouts cover the pilot seat. In the Hornet TQS column, look up **Landing Gear Control Handle** and **FLAP Switch**. In the Tomcat TQS column, look up **Gears Up**, **Gears Down**, **Flaps Up** and **Flaps Down**. These are separate directional assignments. Test both positions, then check the paired pedal brake axes. If shifted actions fail across these modules, check that the TQS paddle produces F13 and the module has its saved modifier. Stage each module from its own Saved Games export. [Module and device staging guide](../../profiles/simulator-input/README.md)
+
 ## War Thunder
 
 Match the **Full-real** or **Realistic-autotrim** preset to the controls you intend to use. Check steering, pitch, roll, throttle, gear and view controls in a test flight. A different device order can change an axis or button assignment. The G13 viewer and printable sheets show the keypad assignments for the selected XML.
+
+Export your current preset in **Controls** before importing either aircraft preset. For a quick cross-check, use G1 and G2 for TrackIR pause and center. Check the gear and airbrake commands in Controls before trying them in the simulator. If a keypad shortcut works but a HOTAS button operates a different control, check the controller order and assign the button again in game. If the control moves in the simulator but its panel lamp stays dark, check the War Thunder telemetry bridge and TARGET receiver separately. [Telemetry setup](../../profiles/README.md#run-a-target-profile)
 
 ## Personal guides, TrackIR and Cougar
 
 Use **Add files** in the control library to link a trusted local guide, printable sheet, TrackIR XML or Foxy program. **Open reference** displays a text profile or opens a document in its Windows viewer. **Remove link** removes the library entry. The original file remains at its existing location. Paths are saved in the Windows user’s RampStart application data.
 
-To link the previous launcher’s pilot guides and sheets, run the following from the RampStart clone and choose its local docs folder when prompted. The importer also finds the profiles in the standard TrackIR 5 user folder. Supply `-TrackIRDirectory` for another installation and `-CougarDirectory` for a folder containing your own Foxy joystick programs. You can run it again after adding profiles.
+If you also have guides from the previous launcher, run the following from the RampStart clone and choose its local docs folder when prompted. The importer also finds the profiles in the standard TrackIR 5 user folder. Supply `-TrackIRDirectory` for another installation and `-CougarDirectory` for a folder containing your own Foxy joystick programs. You can run it again after adding profiles.
 
 ```powershell
 $referenceFolder = Read-Host 'Path to the original launcher docs folder'

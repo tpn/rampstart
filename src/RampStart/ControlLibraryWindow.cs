@@ -29,6 +29,23 @@ namespace RampStart
                 if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("Extract the complete RampStart ZIP to open the profiles folder.");
                 Open(folder);
             }));
+            var print = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            DockPanel.SetDock(print, Dock.Top); dock.Children.Add(print);
+            var sheets = new ComboBox { MinWidth = 180, Margin = new Thickness(0,0,8,6), DisplayMemberPath = "Name", SelectedValuePath = "Path" };
+            sheets.ItemsSource = new[] {
+                new { Name = "Falcon BMS · G13", Path = "g13/BMS.pdf" },
+                new { Name = "DCS World · G13", Path = "g13/DCS.pdf" },
+                new { Name = "War Thunder · G13", Path = "g13/WarThunder.pdf" },
+                new { Name = "FoxVox audio setup", Path = "Radio-setup.pdf" }
+            };
+            sheets.SelectedIndex = 0;
+            print.Children.Add(new Label { Content = "Included sheets", Target = sheets, Foreground = Brushes.White });
+            print.Children.Add(sheets);
+            print.Children.Add(Btn("Open PDF", () => {
+                var path = PackPath("docs", "pilot", (string)sheets.SelectedValue);
+                if (!File.Exists(path)) throw new FileNotFoundException("Extract the complete RampStart ZIP to open the included PDF.");
+                Open(path);
+            }));
             var local = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
             DockPanel.SetDock(local, Dock.Top); dock.Children.Add(local);
             var items = new ComboBox { MinWidth = 180, MaxWidth = 360, Margin = new Thickness(0,0,8,6) };

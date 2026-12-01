@@ -59,6 +59,17 @@ $g13 = $assembly.GetType('RampStart.G13Window',$true)
 $library = $assembly.GetType('RampStart.ControlLibraryWindow',$true)
 $standalone = $library.GetConstructor([type[]]@()).Invoke(@())
 try {
+    $sheetPicker = @($standalone.Content.Children | ForEach-Object {
+        $_.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] -and $_.Items.Count -eq 4 -and $_.Items[0].Path -like '*.pdf' }
+    })
+    if ($sheetPicker.Count -ne 1) { throw 'Missing included sheet picker in the control library.' }
+    $documents = Join-Path (Split-Path $PSScriptRoot -Parent) 'docs\pilot'
+    foreach ($item in $sheetPicker[0].Items) {
+        $file = Join-Path $documents $item.Path
+        if (![IO.File]::Exists($file) -or [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($file),0,5) -cne '%PDF-') {
+            throw "Missing or invalid included sheet: $($item.Path)"
+        }
+    }
     $internal = [Reflection.BindingFlags]'NonPublic,Instance'
     $reader = $library.GetField('reader',$internal).GetValue($standalone)
     foreach ($resource in 'Controls','FoxVox','Cockpit','Profiles','Bindings','Agents') {

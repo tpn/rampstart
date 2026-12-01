@@ -135,15 +135,15 @@ namespace RampStart
 
         private static string ExistingFile(string file) => File.Exists(file) ? file : "";
 
-        private static string LegacyLock(string file)
+        internal static string LegacyLock(string file)
         {
             var pattern = @"(?im)^\s*\$mutex\s*=\s*\[(?:System\.)?Threading\.Mutex\]::new\(\s*\$false\s*,\s*'(Local\\[A-Za-z0-9._-]{1,96})'\s*\)";
             return Regex.Match(File.ReadAllText(file),pattern).Groups[1].Value;
         }
-        private static string At(string root, params string[] relative) => string.IsNullOrWhiteSpace(root) ? "" :
+        internal static string At(string root, params string[] relative) => string.IsNullOrWhiteSpace(root) ? "" :
             relative.Select(p => Path.GetFullPath(Path.Combine(root,p))).FirstOrDefault(File.Exists) ?? "";
 
-        private static string SteamGame(string root, string id)
+        internal static string SteamGame(string root, string id)
         {
             if (string.IsNullOrEmpty(root)) return "";
             var libraries = new List<string> {root};
@@ -175,9 +175,11 @@ namespace RampStart
             return new HidHideFlightSetup { Executable=cli, Inverse=true, Applications=apps, Devices=devices, Products=products, IncludeMsfsStore=store };
         }
 
-        private static string FindG13(string home, string game)
+        private static string FindG13(string home, string game) =>
+            FindG13Profile(Path.Combine(home,@"Logitech\Logitech Gaming Software\profiles"), game);
+
+        internal static string FindG13Profile(string folder, string game)
         {
-            var folder = Path.Combine(home,@"Logitech\Logitech Gaming Software\profiles");
             if (!Directory.Exists(folder)) return "";
             var matches = new List<string>();
             foreach (var file in Directory.GetFiles(folder, "*.xml")) {
