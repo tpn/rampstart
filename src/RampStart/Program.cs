@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Media.Imaging;
+
+namespace RampStart
+{
+    internal static class Program
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            bool selfTest = args.Length == 1 && args[0] == "--self-test";
+            try
+            {
+                var app = new Application();
+                if (!selfTest) return app.Run(new MainWindow());
+                CheckBuild();
+                Console.WriteLine("PASS: artwork, embedded coordinator, local route and file check.");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                if (selfTest) Console.Error.WriteLine(ex.ToString());
+                else MessageBox.Show(ex.Message, "RampStart", MessageBoxButton.OK, MessageBoxImage.Error);
+                return 1;
+            }
+        }
+
+        private static void CheckBuild()
+        {
+            foreach (var name in new[] { "bms", "dcs", "war-thunder", "msfs" })
+            {
+                var image = new BitmapImage(new Uri($"pack://application:,,,/Art/{name}.png"));
+                if (image.PixelWidth < 1) throw new InvalidDataException("Unreadable artwork: " + name);
+            }
+            var temporary = Path.Combine(Path.GetTempPath(), "RampStart-self-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temporary);
+            try
+            {
+                var route = new Route { Target = typeof(Program).Assembly.Location };
+                Launcher.Save(temporary, "DCS", route);
+                var report = Launcher.RunAsync(temporary, "DCS", "Check").GetAwaiter().GetResult();
+                var result = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(report);
+                if (!Equals(result["Status"], "Ready") || !Equals(result["Mutated"], false))
+                    throw new InvalidDataException("Unexpected coordinator response: " + report);
+            }
+            finally { Directory.Delete(temporary, true); }
+        }
+    }
+}

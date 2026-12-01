@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <Description>A Windows flight sim launcher you can adapt to your own cockpit.</Description>
+    <ApplicationIcon>..\..\assets\RampStart.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Resource Include="..\..\assets\RampStart.ico" Link="Art\RampStart.ico" />
+    <Resource Include="..\..\assets\artwork\bms.png" Link="Art\bms.png" />
+    <Resource Include="..\..\assets\artwork\dcs.png" Link="Art\dcs.png" />
+    <Resource Include="..\..\assets\artwork\war-thunder.png" Link="Art\war-thunder.png" />
+    <Resource Include="..\..\assets\artwork\msfs.png" Link="Art\msfs.png" />
+    <EmbeddedResource Include="..\..\runtime\Start-FlightSession.ps1" LogicalName="RampStart.Start-FlightSession.ps1" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="RampStart.LICENSE" />
+  </ItemGroup>
+</Project>

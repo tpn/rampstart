@@ -1,0 +1,7 @@
+/.vs/
+/dist/
+**/bin/
+**/obj/
+*.user
+*.log
+/local/
