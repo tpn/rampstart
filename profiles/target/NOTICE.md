@@ -1,5 +1,7 @@
 # TARGET profile credits and licenses
 
+The War Thunder Windows PowerShell bridge added in RampStart 0.3.0 implements the same local lamp protocol as the Python bridge and is distributed under GPLv3 with the receiver. [PowerShell bridge](WarThunder/Start-TelemetryBridge.ps1)
+
 The complete source in the DCS and WarThunder directories, including their companion exporters, is distributed under the GNU General Public License, version 3. A copy of the license accompanies this pack. The BMS directory contains the owner's TARGET script, macros and keyboard definitions, distributed under the repository's MIT license. Thrustmaster supplies the standard TARGET runtime and `target.tmh` with its own software. [GNU GPL v3](COPYING) · [RampStart MIT license](../../LICENSE)
 
 The DCS and War Thunder receivers and their helper headers adapt **TMHotasLEDSync** by slughead (iknowkungfutoo), with Tigershark2005 credited on the JF-17 helper. The base is revision `d7e688d678fed09f30e146a906ba2035c04b91c4`. Upstream author and warranty notices remain in the source. [Pinned source](https://github.com/iknowkungfutoo/TMHotasLEDSync/tree/d7e688d678fed09f30e146a906ba2035c04b91c4) · [Upstream license](https://github.com/iknowkungfutoo/TMHotasLEDSync/blob/d7e688d678fed09f30e146a906ba2035c04b91c4/LICENSE)

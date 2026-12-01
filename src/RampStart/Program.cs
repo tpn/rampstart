@@ -16,14 +16,18 @@ namespace RampStart
             try
             {
                 var app = new Application();
-                if (!selfTest) return app.Run(new MainWindow());
+                if (args.Length > 0 && (args[0] == "--preview-import" || args[0] == "--import-cockpit")) {
+                    if (args.Length > 2) throw new ArgumentException("Pass one optional path to the original settings.json.");
+                    return CockpitImport.RunCommand(args[0] == "--import-cockpit", args.Length == 2 ? args[1] : null);
+                }
+                if (!selfTest) return DesktopSession.Run(app, Array.IndexOf(args, "--relaunch") >= 0);
                 CheckBuild();
                 Console.WriteLine("PASS: artwork, embedded coordinator, local route and file check.");
                 return 0;
             }
             catch (Exception ex)
             {
-                if (selfTest) Console.Error.WriteLine(ex.ToString());
+                if (selfTest || Array.Exists(args, a => a.EndsWith("import") || a == "--import-cockpit")) Console.Error.WriteLine(ex.ToString());
                 else MessageBox.Show(ex.Message, "RampStart", MessageBoxButton.OK, MessageBoxImage.Error);
                 return 1;
             }

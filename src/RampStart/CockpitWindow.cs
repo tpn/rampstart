@@ -15,7 +15,9 @@ namespace RampStart
         private readonly string id;
         private readonly Route route;
         private readonly TextBox target, profile, targetDirectory, port, hidHide, logitech, layout, root, dcs, models, lamps, restore, fox;
-        private readonly CheckBox suspend, monitor;
+        private readonly CheckBox suspend, monitor, micFollowsTool;
+        private readonly CheckBox flight, inverse, msfsPackage, closeStale, closeEditor;
+        private readonly TextBox flightCli, applications, devices, products;
         private readonly ComboBox tacview;
 
         internal CockpitWindow(string simulator, string title)
@@ -64,6 +66,20 @@ namespace RampStart
                 Open(file);
             }));
 
+            var visibility = Tab(tabs, "Controller visibility");
+            var policy = route.HidHideFlight ?? new HidHideFlightSetup();
+            flight = Toggle(visibility, "Apply a HidHide flight configuration and restore it on exit", route.HidHideFlight != null);
+            visibility.Children.Add(Txt("RampStart saves the current cloak switch, inverse mode, application list and device list before applying this card's configuration."));
+            flightCli = Field(visibility, "HidHide CLI", policy.Executable, Exe);
+            inverse = Toggle(visibility, "Use HidHide inverse application mode", policy.Inverse);
+            applications = Lines(visibility, "Application executable paths (one per line)", policy.Applications);
+            devices = Lines(visibility, "Device instance paths (one per line)", policy.Devices);
+            products = Lines(visibility, "Rediscover gaming interfaces by product, e.g. VID_046D&PID_C26E (one per line)", policy.Products);
+            msfsPackage = Toggle(visibility, "Include the installed MSFS 2024 Store executable paths", policy.IncludeMsfsStore);
+            visibility.Children.Add(Txt("Switching simulators", 22));
+            closeStale = Toggle(visibility, "Close a previous TARGET GUI or BMS Launcher before switching", route.CloseStaleLaunchers);
+            closeEditor = Toggle(visibility, "Also close TARGET Script Editor, including unsaved edits", route.CloseTargetEditor);
+
             var views = Tab(tabs, "Bindings & maintenance");
             views.Children.Add(Txt("Local simulator installations", 22));
             root = id == "BMS" ? Field(views, "Falcon BMS install folder", route.FalconRoot, "Folder") : null;
@@ -83,6 +99,7 @@ namespace RampStart
                 bms.Children.Add(tacview);
                 bms.Children.Add(Txt("FoxVox in SteamVR", 22));
                 monitor = Toggle(bms, "Use the active headset microphone during BMS VR flights", route.FoxVoxVrMic);
+                micFollowsTool = Toggle(bms, "Follow the FoxVox startup checkbox on the Falcon card", route.FoxVoxMicFollowsTool);
                 bms.Children.Add(Txt("Add FoxVox and its radio profile under Startup tools if RampStart should also start it."));
                 fox = Field(bms, "Installed FoxVox executable", route.FoxVoxExecutable, Exe);
             }
@@ -96,6 +113,17 @@ namespace RampStart
             tabs.Items.Add(new TabItem { Header = label, Content = scroller, Padding = new Thickness(12, 6, 12, 6) });
             return panel;
         }
+
+        private TextBox Lines(Panel panel, string label, string[] values)
+        {
+            var box = Field(panel, label, string.Join(Environment.NewLine, values ?? Array.Empty<string>()));
+            box.AcceptsReturn = true; box.MinLines = 2; box.MaxLines = 5;
+            box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            return box;
+        }
+
+        private static string[] Entries(TextBox box) => box.Text.Split(new[] {'\r','\n'}, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         private static CheckBox Toggle(Panel panel, string label, bool value)
         {
@@ -119,12 +147,27 @@ namespace RampStart
             route.TargetModelDirectory = models.Text.Trim();
             route.LampTestScript = lamps.Text.Trim();
             route.RestoreScript = restore.Text.Trim();
+            route.CloseStaleLaunchers = closeStale.IsChecked == true;
+            route.CloseTargetEditor = closeEditor.IsChecked == true;
+            if (route.CloseTargetEditor && !route.CloseStaleLaunchers)
+                throw new InvalidDataException("Enable closing previous launchers to include TARGET Script Editor.");
+            route.HidHideFlight = null;
+            if (flight.IsChecked == true) {
+                if (!File.Exists(flightCli.Text.Trim())) throw new InvalidDataException("Choose the installed HidHide CLI.");
+                route.HidHideFlight = new HidHideFlightSetup { Executable = flightCli.Text.Trim(), Inverse = inverse.IsChecked == true,
+                    Applications = Entries(applications), Devices = Entries(devices), Products = Entries(products), IncludeMsfsStore = msfsPackage.IsChecked == true };
+                if (route.RestoreScript.Length == 0) {
+                    var wrapper = PackPath("profiles", "maintenance", id + "-Restore.ps1");
+                    if (File.Exists(wrapper)) route.RestoreScript = wrapper;
+                }
+            }
             if (dcs != null) route.DcsSavedGames = dcs.Text.Trim();
             if (root != null)
             {
                 route.FalconRoot = root.Text.Trim();
                 route.EnableBmsTacview = tacview.SelectedIndex == 0 ? (bool?)null : tacview.SelectedIndex == 1;
                 route.FoxVoxVrMic = monitor.IsChecked == true;
+                route.FoxVoxMicFollowsTool = micFollowsTool.IsChecked == true;
                 route.FoxVoxExecutable = fox.Text.Trim();
                 if ((route.EnableBmsTacview.HasValue || route.FoxVoxVrMic) && route.FalconRoot.Length == 0)
                     throw new InvalidDataException("Choose the Falcon BMS install folder under Bindings & maintenance.");

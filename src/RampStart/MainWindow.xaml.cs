@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.IO;
+using System.Diagnostics;
+using System.Windows.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,6 +26,7 @@ namespace RampStart
         private SimulatorCard editing;
         private SimulatorCard active;
         private Route editingRoute;
+        private readonly Dictionary<string,Window> viewers = new Dictionary<string,Window>();
 
         public MainWindow()
         {
@@ -31,6 +34,9 @@ namespace RampStart
             Width = Math.Min(Width, SystemParameters.WorkArea.Width);
             Height = Math.Min(Height, SystemParameters.WorkArea.Height);
             PageHelp.Text = HangarHelp;
+            BuildText.Text = DesktopSession.BuildLabel;
+            ImportButton.Visibility = File.Exists(CockpitImport.SettingsFile) ? Visibility.Visible : Visibility.Collapsed;
+            WatchBuild();
             var errors = new List<string>();
             foreach (var card in cards)
             {
@@ -55,6 +61,54 @@ namespace RampStart
             try { var window = create(); window.Owner = this; window.ShowDialog(); }
             catch (Exception ex) { ShowStatus("Could not open this view.", ex.Message); DetailsPanel.IsExpanded = true; }
         }
+
+        private void View(string key, Func<Window> create)
+        {
+            try {
+                if (viewers.TryGetValue(key, out var open)) { open.WindowState = WindowState.Normal; open.Activate(); return; }
+                var window = create(); window.Owner = this;
+                window.Closed += (_, __) => viewers.Remove(key);
+                viewers.Add(key, window); window.Show();
+            } catch (Exception ex) { ShowStatus("Could not open this view.", ex.Message); }
+        }
+
+        private void WatchBuild()
+        {
+            var stamp = File.GetLastWriteTimeUtc(DesktopSession.Executable);
+            var original = DesktopSession.Fingerprint();
+            BuildText.ToolTip = "Executable updated " + stamp.ToLocalTime().ToString("g");
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+            timer.Tick += (_, __) => {
+                try {
+                    var modified = File.GetLastWriteTimeUtc(DesktopSession.Executable);
+                    if (modified == stamp) return;
+                    RelaunchButton.Visibility = DesktopSession.Fingerprint() == original ? Visibility.Collapsed : Visibility.Visible;
+                    stamp = modified;
+                } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            };
+            Closed += (_, __) => timer.Stop();
+            timer.Start();
+        }
+
+        private void RelaunchClick(object s, RoutedEventArgs e)
+        {
+            if (editing != null) { ShowStatus("Save or cancel the open setup before relaunching."); return; }
+            try { using (Process.Start(DesktopSession.Executable, "--relaunch")) { } Close(); }
+            catch (Exception ex) { ShowStatus("Could not relaunch RampStart.", ex.Message); }
+        }
+
+        private void ImportClick(object s, RoutedEventArgs e)
+        {
+            if (active != null || editing != null) { ShowStatus("Finish this session or setup before importing."); return; }
+            try {
+                var import = CockpitImport.Discover();
+                if (MessageBox.Show(this, import.Summary + "\n\nAdd the missing cards to this Windows account?", "Import existing cockpit",
+                    MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+                var result = import.Save(Launcher.DataDirectory);
+                foreach (var card in cards) card.ReadRoute();
+                RefreshActions(); ShowStatus(result);
+            } catch (Exception ex) { ShowStatus("Could not import the cockpit.", ex.Message); }
+        }
         private void EditCockpit(SimulatorCard card, bool tools)
         {
             if (active == card || editing != null) { ShowStatus("Finish the current setup or session first."); return; }
@@ -63,9 +117,14 @@ namespace RampStart
         }
         private void CockpitClick(object s, RoutedEventArgs e) => EditCockpit(CardFor(s), false);
         private void ToolsClick(object s, RoutedEventArgs e) => EditCockpit(CardFor(s), true);
-        private void FalconToolsClick(object s, RoutedEventArgs e) => EditCockpit(cards[0], true);
-        private void LayoutsClick(object s, RoutedEventArgs e) => Dialog(() => new G13Window());
-        private void LibraryClick(object s, RoutedEventArgs e) => Dialog(() => new ControlLibraryWindow());
+        private void FalconToolsClick(object s, RoutedEventArgs e)
+        {
+            if (editing != null) { ShowStatus("Finish editing the simulator card before opening Falcon tools."); return; }
+            Dialog(() => new ToolsWindow("BMS", cards[0].Title));
+            try { cards[0].ReadRoute(); RefreshActions(); } catch (Exception ex) { ShowStatus("Unable to load BMS settings.", ex.Message); }
+        }
+        private void LayoutsClick(object s, RoutedEventArgs e) => View("G13", () => new G13Window());
+        private void LibraryClick(object s, RoutedEventArgs e) => View("Library", () => new ControlLibraryWindow());
         private void HangarClick(object s, RoutedEventArgs e) { if (editing != null) ReturnToHangar(); }
         private void LogsClick(object s, RoutedEventArgs e)
         {
@@ -75,7 +134,7 @@ namespace RampStart
         private void HotasClick(object s, RoutedEventArgs e)
         {
             string id = (string)((Button)s).Tag;
-            Dialog(() => {
+            View(id + " HOTAS", () => {
                 var r = Launcher.Load(id);
                 if (string.IsNullOrWhiteSpace(id == "BMS" ? r.FalconRoot : r.DcsSavedGames))
                     throw new InvalidOperationException("Choose the simulator folder under Cockpit → Bindings & maintenance on the " + id + " card.");
@@ -85,7 +144,7 @@ namespace RampStart
                     var bin = Directory.GetParent(r.TargetProfile.Executable);
                     if (bin != null) models = Path.Combine((bin.Name.Equals("x64", StringComparison.OrdinalIgnoreCase) || bin.Name.Equals("x86", StringComparison.OrdinalIgnoreCase)) ? bin.Parent.FullName : bin.FullName, "DevCfg");
                 }
-                return new HotasWindow(r.FalconRoot, r.DcsSavedGames, models, id == "DCS");
+                return new HotasWindow(r.FalconRoot, r.DcsSavedGames, models, id == "DCS", r.TargetProfile?.Profile);
             });
         }
         private async void UtilitiesClick(object s, RoutedEventArgs e)
@@ -105,8 +164,10 @@ namespace RampStart
                     foreach (var mode in new[]{"LampTest","Restore"})
                     {
                         var path = mode == "Restore" ? route.RestoreScript : route.LampTestScript;
+                        bool recover = mode == "Restore" && File.Exists(Path.Combine(Launcher.DataDirectory,"target-hidhide-restore.json"))
+                            && File.Exists(Path.Combine(Launcher.DataDirectory,"routes",card.Id + ".json"));
                         var b = new Button { Content = card.Title + (mode == "Restore" ? " · restore" : " · lights"),
-                            Margin = new Thickness(2), Padding = new Thickness(8), IsEnabled = File.Exists(path), ToolTip = path };
+                            Margin = new Thickness(2), Padding = new Thickness(8), IsEnabled = File.Exists(path) || recover, ToolTip = path };
                         b.Click += (sender, args) => { selected = card; action = mode; window.DialogResult = true; }; row.Children.Add(b);
                     }
                 }
@@ -118,6 +179,12 @@ namespace RampStart
             var box = (CheckBox)s; var quick = (ToolToggle)box.DataContext; var card = cards.First(c => c.Id == quick.Id);
             try {
                 var r = Launcher.Load(card.Id);
+                if (quick.Index == -1) {
+                    r.EnableBmsTacview = box.IsChecked == true;
+                    Launcher.Save(card.Id, r); card.ReadRoute(); RefreshActions();
+                    ShowStatus("Tacview real-time output will be " + (r.EnableBmsTacview == true ? "enabled" : "disabled") + " on the next BMS launch.");
+                    return;
+                }
                 var tool = r.Companions[quick.Index];
                 if (tool.Name != quick.Name || tool.Path != quick.Path) throw new InvalidOperationException("Tool configuration changed. Reopen Tools.");
                 tool.Enabled = box.IsChecked == true;
@@ -336,8 +403,13 @@ namespace RampStart
             {
                 var route = Launcher.Load(Id);
                 HasTarget = !string.IsNullOrWhiteSpace(route.Target);
-                QuickTools = (route.Companions ?? Array.Empty<Companion>()).Select((t,i) => new ToolToggle { Id = Id, Index = i, Name = t.Name, Path = t.Path, Enabled = t.Enabled })
-                    .Where(t => !string.IsNullOrWhiteSpace(t.Path)).ToArray();
+                var quick = (route.Companions ?? Array.Empty<Companion>()).Select((t,i) => new { Tool=t, Index=i })
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Tool.Path))
+                    .Where(x => !new[]{"Cards","Tactical","AeroGraph","Briefing","Bridge"}.Contains(x.Tool.BmsRole) || x.Tool.Enabled && x.Tool.BmsRole != "Bridge")
+                    .Select(x => new ToolToggle { Id=Id, Index=x.Index, Name=x.Tool.Name, Path=x.Tool.Path, Enabled=x.Tool.Enabled }).ToList();
+                if (Id == "BMS" && !string.IsNullOrEmpty(route.FalconRoot))
+                    quick.Add(new ToolToggle { Id=Id, Index=-1, Name="Tacview real-time", Enabled=route.EnableBmsTacview == true });
+                QuickTools = quick.ToArray();
             }
 
             public SimulatorCard(string id, string title, string artwork, string processExample)

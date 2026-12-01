@@ -62,13 +62,19 @@ namespace RampStart
             return new HotasControl{Name=(stick?new[]{"Stick X","Stick Y"}:new[]{"Range knob","Antenna knob","Cursor X","Cursor Y","Throttle travel","Panel analog knob"})[axis],
                 Model=stick?"RootGeometryContainer":new[]{"Q1_axis","Q2_axis","Q3_Axis","Q4_axis","Q5_axis","B1_axis"}[axis]};
         }
-        public static List<HotasControl>[] Load(string aircraft,string savedGames){
+        public static List<HotasControl>[] Load(string aircraft,string savedGames,string targetProfile = null){
             var devices=new[]{new List<HotasControl>(),new List<HotasControl>(),new List<HotasControl>()};
             var keyboard=Read(Path.Combine(aircraft,"keyboard","Keyboard.diff.lua"));
             string modFile=Path.Combine(aircraft,"modifiers.lua");
             var mods=File.Exists(modFile)?DcsTable.Load(modFile):new DcsTable();
-            string coordinator=Path.Combine(savedGames,"Scripts","TQS-LEDs","native_coordinator.tmh");
-            string script=File.Exists(coordinator)?File.ReadAllText(coordinator):"";
+            string script;
+            if (string.IsNullOrWhiteSpace(targetProfile)) {
+                script=TargetSource.Read(Path.Combine(savedGames,"Scripts","TQS-LEDs","native_coordinator.tmh"));
+            } else {
+                string entry=TargetSource.Read(targetProfile);
+                script=entry+"\n"+TargetSource.Includes(targetProfile,entry,
+                    name=>string.Equals(Path.GetFileName(name),"native_coordinator.tmh",StringComparison.OrdinalIgnoreCase));
+            }
             var paddle=mods.FirstOrDefault(m=>m.Value is DcsTable t && t.Text("key")=="F13" && t.Text("device")=="Keyboard").Key;
             foreach(string device in new[]{Stick,Tqs}){
                 var paths=Files(aircraft,device);

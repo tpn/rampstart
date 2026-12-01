@@ -98,7 +98,7 @@ static class FakeHidHide {
     $env:RAMPSTART_ROUTE_FILE = $alternate
     & {
         function Assert-MaintenanceIdle($Route) {}
-        Assert-Error { Invoke-RampStartMaintenance BMS Restore $temp } '*Enable the TARGET HidHide*'
+        Assert ((Invoke-RampStartMaintenance BMS Restore $temp) -like 'No pending*') 'An empty recovery should be a no-op'
     }
     $env:RAMPSTART_ROUTE_FILE = $null
     [IO.File]::WriteAllText($stateFile,'--cloak-off')
@@ -119,7 +119,7 @@ static class FakeHidHide {
         Invoke-RampStartMaintenance BMS Restore $temp | Out-Null
         $route.TargetProfile.SuspendHidHide = $false
         $route | ConvertTo-Json | Set-Content -LiteralPath $routePath
-        Assert-Error { Invoke-RampStartMaintenance BMS Restore $temp } '*Enable the TARGET HidHide*'
+        Assert ((Invoke-RampStartMaintenance BMS Restore $temp) -like 'No pending*') 'Disabled card needs an existing journal to recover'
         function Get-ListeningPorts { return 2323 }
         Assert-Error { Invoke-RampStartMaintenance BMS LampTest $temp } '*already listening*'
     }

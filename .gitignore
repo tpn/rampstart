@@ -5,3 +5,5 @@
 *.user
 *.log
 /local/
+*.fvx
+*.lnk

@@ -31,9 +31,12 @@ namespace RampStart
         readonly string[] titles={"Warthog stick","Viper throttle","Viper panel"};
         readonly string[] identifiers={"0402","0412","0413"};
 
-        public HotasWindow(string falconRoot,string dcsSavedGames,string modelDirectory,bool dcs) {
+        public HotasWindow(string falconRoot,string dcsSavedGames,string modelDirectory,bool dcs)
+            : this(falconRoot,dcsSavedGames,modelDirectory,dcs,null) { }
+
+        public HotasWindow(string falconRoot,string dcsSavedGames,string modelDirectory,bool dcs,string targetProfile) {
             Title="BMS F-16 · HOTAS diagrams"; Width=1080;Height=800;MinWidth=760;MinHeight=600;
-            if(!dcs)devices=new HotasProfile(falconRoot).Devices;
+            if(!dcs)devices=new HotasProfile(falconRoot,targetProfile).Devices;
             modelDir=modelDirectory;
             var shell=new DockPanel{Margin=new Thickness(22)};Content=shell;
             var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);shell.Children.Add(top);
@@ -48,12 +51,12 @@ namespace RampStart
                 System.Windows.Automation.AutomationProperties.SetName(aircraftPicker,"DCS aircraft profile");
                 top.Children.Add(aircraftPicker);
                 aircraftTitle="DCS "+Path.GetFileName(aircraft[0]);
-                devices=DcsHotasProfile.Load(aircraft[0],dcsSavedGames);
+                devices=DcsHotasProfile.Load(aircraft[0],dcsSavedGames,targetProfile);
                 aircraftPicker.SelectionChanged+=(s,e)=>{
                     int index=aircraftPicker.SelectedIndex;
                     if(index<0)return;
                     try {
-                        devices=DcsHotasProfile.Load(aircraft[index],dcsSavedGames);
+                        devices=DcsHotasProfile.Load(aircraft[index],dcsSavedGames,targetProfile);
                         aircraftTitle="DCS "+Path.GetFileName(aircraft[index]);
                         LoadDevice(device);
                     } catch(Exception ex){MessageBox.Show(ex.Message,"DCS HOTAS diagrams");Close();}

@@ -60,4 +60,29 @@ Check-Window $true '' $false 'Local camera'
 '<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><Button/></Grid>' |
     Set-Content -LiteralPath $diagram
 Check-Window $false $models $false 'FixtureCamera'
-Write-Output 'PASS: BMS binding and triangle model, camera rotation, DCS bindings without models, and fallback for unsupported model data.'
+
+# The route's selected script can live outside either simulator tree.
+$selected = Join-Path $scratch 'external profile'
+[void][IO.Directory]::CreateDirectory($selected)
+$tmc = Join-Path $selected 'My controller.tmc'
+'{}' | Set-Content -LiteralPath (Join-Path $json 'DeviceBindings_F-16_00000001_Thrustmaster Combined.json')
+@'
+include "native_coordinator.tmh"
+MapAxis(&ViperTQS, VQ1_AXIS, DX_XROT_AXIS, AXIS_REVERSED, MAP_ABSOLUTE);
+'@ | Set-Content -LiteralPath $tmc
+'if (button == Q_BTN16) { coordinator_shift = pressed; KeyD(F13); }' |
+    Set-Content -LiteralPath (Join-Path $selected 'native_coordinator.tmh')
+'return {["Local paddle"]={["key"]="F13",["device"]="Keyboard"}}' |
+    Set-Content -LiteralPath (Join-Path (Split-Path $joystick) 'modifiers.lua')
+$constructorWithProfile = $viewer.GetConstructor([type[]]@([string],[string],[string],[bool],[string]))
+foreach ($isDcs in $false,$true) {
+    $window = $constructorWithProfile.Invoke([object[]]@([string]$bms,[string]$dcs,'',$isDcs,[string]$tmc))
+    try {
+        $devices = $viewer.GetField('devices',$flags).GetValue($window)
+        $expected = if ($isDcs) { 'Hold for Local paddle' } else { 'TARGET axis direction' }
+        if (!(($devices[1] | ForEach-Object Description) -join ' ').Contains($expected)) {
+            throw 'Missing annotation from externally located TARGET profile.'
+        }
+    } finally { $window.Close() }
+}
+Write-Output 'PASS: HOTAS models, rotation, bindings, fallback and selecting a TARGET profile outside the simulator tree.'

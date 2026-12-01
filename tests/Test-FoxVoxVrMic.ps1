@@ -132,13 +132,37 @@ try {
     Assert ((Get-FalconMicGame $root $cache).Id -eq 302) 'OpenVR process was not recognized'
     Assert (!(Get-FalconMicGame 'C:\Different Installation' $cache)) 'Another Falcon installation was mistaken for the configured one'
 
+    $legacyJournal = Join-Path $temp 'previous-journal.json'
+    $legacy = @{ Journal=$legacyJournal; Flight=''; Target='' }
+    $current = @{ Journal=$journal; Flight=''; Target='' }
+    foreach ($newest in 'current','legacy') {
+        $script:preferences = @('desktop','','radio')
+        $older,$newer = if ($newest -eq 'current') { $legacy,$current } else { $current,$legacy }
+        Sync-FoxVoxMicRoute $older $fox 'older flight' 'old endpoint'
+        Sync-FoxVoxMicRoute $newer $fox 'newer flight' 'new endpoint'
+        [IO.File]::SetLastWriteTimeUtc($older.Journal,[DateTime]::UtcNow.AddMinutes(-1))
+        $script:preferences[2]='user override'
+        Restore-PreviousFoxVoxJournal $current $legacy $fox
+        Sync-FoxVoxMicRoute $current $fox '' ''
+        Assert (($preferences -join ',') -eq 'desktop,,user override' -and !(Test-Path $legacyJournal) -and !(Test-Path $journal)) 'Legacy and current recovery records did not unwind in reverse order'
+    }
     $realLocalData = $env:LOCALAPPDATA
     $worker = $null
     try {
         $env:LOCALAPPDATA = $temp
-        $worker = Start-FoxVoxMicMonitor (Join-Path $temp 'Absent FoxVox Fixture.exe') $root
+        $absent = Join-Path $temp 'Absent FoxVox Fixture.exe'
+        $worker = Start-FoxVoxMicMonitor $absent $root
         Start-Sleep -Milliseconds 1800
         Assert ($worker -and !$worker.Process.HasExited) 'Isolated monitor exited during startup'
+        $sha=[Security.Cryptography.SHA256]::Create()
+        try { $key=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($absent.ToUpperInvariant()))).Replace('-','') }
+        finally { $sha.Dispose() }
+        foreach ($prefix in 'RampStart','FlightSimLauncher') {
+            $check=[Threading.Mutex]::OpenExisting("Local\$prefix.FoxVoxMic.$key")
+            try {
+                if ($check.WaitOne(0)) { $check.ReleaseMutex(); throw "The $prefix microphone monitor mutex was not held." }
+            } finally { $check.Dispose() }
+        }
         $workerId = $worker.Process.Id
         Stop-FoxVoxMicMonitor $worker
         $worker = $null
@@ -148,7 +172,7 @@ try {
         if ($worker) { Stop-FoxVoxMicMonitor $worker }
         if ([IO.Directory]::Exists((Join-Path $temp 'RampStart'))) { [IO.Directory]::Delete((Join-Path $temp 'RampStart')) }
     }
-    Write-Output 'PASS: G2, PS VR2 and Steam Frame selection, headset switching, flat flights, missing devices, manual role changes, process reuse, exact restoration and interrupted-write recovery.'
+    Write-Output 'PASS: headset selection, switching, flat flights, manual role changes, both launcher locks, exact recovery and cross-version journals.'
 } finally {
     [IO.File]::Delete($journal)
     [IO.File]::Delete($log)

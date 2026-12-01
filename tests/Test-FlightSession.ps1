@@ -84,7 +84,7 @@ function Test-CockpitHelpers {
     $scriptPath = Join-Path $temp 'session helper.ps1'
     $sidecar = Join-Path $temp 'companion script.ps1'
     $bad = Join-Path $temp 'failed companion.ps1'
-    $cli = Join-Path $temp "mock HidHide $id.exe"
+    $cli = Join-Path $temp 'HidHideCLI.exe'
     $configDir = Join-Path $temp 'User\Config'
     New-Item -ItemType Directory -Path $configDir | Out-Null
     $bmsConfig = Join-Path $configDir 'Falcon BMS User.cfg'
@@ -102,16 +102,30 @@ Add-Content -LiteralPath $Events -Value ("SIDE|" + $PID + "|" + (Get-Location).P
 $server.Start()
 try { Start-Sleep -Seconds 25 } finally { $server.Stop() }
 '@)
-    # A CLI stand-in reads and writes a flag only in the fixture directory.
+    # This fake driver reads and writes state only in the fixture directory.
     $driver = @'
 using System;
 using System.IO;
+using System.Collections.Generic;
 class CloakFixture {
     static int Main(string[] args) {
         string root = AppDomain.CurrentDomain.BaseDirectory;
-        string state = Path.Combine(root, "mock cloak");
-        if (args[0] == "--cloak-state") Console.WriteLine(File.ReadAllText(state));
-        else File.WriteAllText(state,args[0]);
+        for (int i=0; i<args.Length; i++) {
+            string cmd = args[i];
+            string group = cmd.Split('-')[2];
+            string file = Path.Combine(root, "mock " + group);
+            if (cmd == "--dev-gaming") { Console.WriteLine("[]"); continue; }
+            if (cmd.EndsWith("-state")) { Console.WriteLine(File.ReadAllText(file)); continue; }
+            if (group == "cloak" || group == "inv") { File.WriteAllText(file,cmd); continue; }
+            var entries = new List<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
+            if (cmd.EndsWith("-list")) {
+                foreach (string x in entries) Console.WriteLine((group == "app" ? "--app-reg" : "--dev-hide") + " \"" + x + "\"");
+            } else {
+                string x = args[++i];
+                if (cmd.EndsWith("-reg") || cmd.EndsWith("-hide")) entries.Add(x); else entries.Remove(x);
+                File.WriteAllLines(file,entries);
+            }
+        }
         return 0;
     }
 }
@@ -199,6 +213,79 @@ Start-Sleep -Milliseconds 300
     Assert ((Get-Content -LiteralPath (Join-Path $temp 'restore outcome')) -eq $settings -and $report -contains 'fixture restore complete') 'Maintenance did not receive its route or return script output.'
     Save-Route @{ Target = $fixture }
     Assert-Failure { & $runner -Simulator DCS -Action Restore -SettingsPath $settings } 'Configure RestoreScript'
+
+    # A native MSFS route can apply the full policy without starting TARGET.
+    $probe = Join-Path $temp 'native visibility.ps1'
+    [IO.File]::WriteAllText($probe, @'
+if ((Get-Content (Join-Path $PSScriptRoot 'mock cloak')) -ne '--cloak-on') { exit 41 }
+if ((Get-Content (Join-Path $PSScriptRoot 'mock inv')) -ne '--inv-on') { exit 42 }
+if ((Get-Content (Join-Path $PSScriptRoot 'mock dev')) -ne 'HID\NATIVE') { exit 43 }
+'@)
+    [IO.File]::WriteAllText((Join-Path $temp 'mock inv'),'--inv-off')
+    [IO.File]::WriteAllText((Join-Path $temp 'mock dev'),'HID\PRIOR')
+    [IO.File]::WriteAllText($cloak,'--cloak-off')
+    $policy = @{ Executable=$cli; Applications=@($fixture); Devices=@('HID\NATIVE'); Products=@() }
+    Save-Route @{ Target=$probe; HidHideFlight=$policy }
+    $result = & $runner -Simulator MSFS2024 -Action Check -SettingsPath $settings | ConvertFrom-Json
+    Assert (!$result.Mutated -and ![IO.File]::Exists($recovery)) 'Checking a full policy wrote a journal'
+    $legacyRecovery = Join-Path $env:LOCALAPPDATA 'FalconBMS-HidHide\restore.json'
+    [void][IO.Directory]::CreateDirectory((Split-Path $legacyRecovery -Parent))
+    [IO.File]::WriteAllText($legacyRecovery,'retained private recovery fixture')
+    Assert-Failure { & $runner -Simulator MSFS2024 -Action Launch -SettingsPath $settings } 'unfinished controller recovery'
+    Assert (![IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($legacyRecovery) -ceq 'retained private recovery fixture') 'Overwrote an interrupted private session'
+    [IO.File]::Delete($legacyRecovery)
+    & $runner -Simulator MSFS2024 -Action Launch -SettingsPath $settings | Out-Null
+    Assert (![IO.File]::Exists($recovery) -and [IO.File]::ReadAllText($cloak) -eq '--cloak-off' -and
+        (Get-Content (Join-Path $temp 'mock inv')) -eq '--inv-off' -and (Get-Content (Join-Path $temp 'mock dev')) -eq 'HID\PRIOR') 'Native MSFS failed to restore the original flight policy'
+    # Recovery remains possible after the pilot turns the feature off, even from the executable alone.
+    @{ Cloak=$true; Inverse=$true; Applications=@(); Devices=@('HID\PREVIOUS'); HidHideExecutable=$cli } |
+        ConvertTo-Json | Set-Content -LiteralPath $recovery -Encoding UTF8
+    Save-Route @{ Target=$probe }
+    & $runner -Simulator MSFS2024 -Action Restore -SettingsPath $settings | Out-Null
+    Assert (![IO.File]::Exists($recovery) -and (Get-Content (Join-Path $temp 'mock dev')) -eq 'HID\PREVIOUS' -and
+        (Get-Content (Join-Path $temp 'mock inv')) -eq '--inv-on') 'Built-in full recovery after disabling the policy failed'
+
+    # Substitute every process lookup for this test of switching. It must never close a desktop app.
+    & {
+        $processMap = @{}
+        $closeLog = [Collections.Generic.List[string]]::new()
+        function Get-Process { param($Name,$ErrorAction)
+            if ($processMap.ContainsKey($Name) -and !$processMap[$Name].HasExited) { $processMap[$Name] }
+        }
+        foreach ($name in 'FalconBMS.Launcher','TARGETGUI','TARGETScriptEditor','DCS') {
+            $fake = [pscustomobject]@{ Name=$name; HasExited=$false; SessionId=[Diagnostics.Process]::GetCurrentProcess().SessionId }
+            $fake | Add-Member ScriptMethod CloseMainWindow { $closeLog.Add($this.Name); return $false }
+            $fake | Add-Member ScriptMethod WaitForExit {param($ms) return $this.HasExited}
+            $fake | Add-Member ScriptMethod Kill { $this.HasExited=$true }
+            $fake | Add-Member ScriptMethod Dispose {}
+            $processMap[$name] = $fake
+        }
+        $switch = @{Target=$fixture; Arguments=('record "{0}" "switch"' -f $record); CloseStaleLaunchers=$true}
+        Save-Route $switch
+        Assert-Failure { Launch-Route } 'Close the running process'
+        Assert ($closeLog.Count -eq 0) 'Switch touched a process while a game was running'
+        $processMap.DCS.HasExited=$true
+        Assert-Failure { Launch-Route } 'existing TARGET editor'
+        Assert ($closeLog.Count -eq 0) 'Switch did not preserve the open editor and launchers'
+        $switch.CloseTargetEditor=$true
+        Save-Route $switch
+        Launch-Route | Out-Null
+        Assert (($closeLog -join ',') -eq 'FalconBMS.Launcher,TARGETGUI,TARGETScriptEditor') 'Switch did not close the BMS window first or honor the editor preference'
+    }
+
+    # Script-only routes may call the original blocking coordinator in another process.
+    $delegated = Join-Path $temp 'delegated legacy session.ps1'
+    [IO.File]::WriteAllText($delegated, @'
+$lock = [Threading.Mutex]::new($false,'Local\FlightSimLauncher.Session')
+try { if (!$lock.WaitOne(0)) { exit 32 }; $lock.ReleaseMutex() } finally { $lock.Dispose() }
+'@)
+    Save-Route @{Target=$delegated}
+    Launch-Route | Out-Null
+    Save-Route @{Target=$fixture; FoxVoxVrMic=$true; FoxVoxMicFollowsTool=$true
+        Companions=@(@{ BmsRole='FoxVox'; Name='FoxVox'; Enabled=$false; Path='' }) }
+    Assert ((& $runner -Simulator BMS -SettingsPath $settings | ConvertFrom-Json).Status -eq 'Ready') 'Unchecked FoxVox still required a microphone target'
+    Save-Route @{Target=$fixture; FoxVoxVrMic=$true; FoxVoxExecutable=$fixture; FalconRoot=$temp}
+    Assert ((& $runner -Simulator BMS -SettingsPath $settings | ConvertFrom-Json).Status -eq 'Ready') 'Existing standalone microphone routes require a FoxVox tool'
 }
 
 New-Item -ItemType Directory -Path $working -Force | Out-Null
@@ -270,6 +357,18 @@ class FlightFixture {
     Assert (-not [IO.File]::Exists($record)) 'Check started the executable.'
     Assert ($original -ceq [IO.File]::ReadAllText($settings)) 'Check changed the settings file.'
 
+    # The original coordinator owns its mutex throughout a flight, even during
+    # storefront handoff when its game process has not appeared yet.
+    $legacyFlight = [Threading.Mutex]::new($false, 'Local\FlightSimLauncher.Session')
+    if (!$legacyFlight.WaitOne(0)) { $legacyFlight.Dispose(); throw 'Close the active Flight Sim Launcher session before running these fixtures.' }
+    try {
+        $blocked = Start-SessionFixture
+        try {
+            Assert ($blocked.WaitForExit(5000) -and $blocked.ExitCode -ne 0 -and $blocked.StandardError.ReadToEnd() -match 'previous Flight Sim Launcher session') 'A private flight did not block the public launcher'
+        } finally { $blocked.Dispose() }
+    } finally { $legacyFlight.ReleaseMutex(); $legacyFlight.Dispose() }
+    Assert (![IO.File]::Exists($record)) 'Private session guard started the simulator'
+
     Save-Route @{ Target = (Join-Path $temp 'missing.exe') }
     Assert-Failure { Check-Route } 'Target was not found'
     Save-Route @{ Target = $settings }
@@ -278,6 +377,10 @@ class FlightFixture {
     Assert-Failure { Check-Route } 'full path'
     Save-Route @{ Target = $fixture; Arguments = @('a','b') }
     Assert-Failure { Check-Route } 'must be a string'
+    Save-Route @{ Target=$fixture; LegacyHelperLocks=@('Global\unrelated') }
+    Assert-Failure { Check-Route } 'named Local'
+    Save-Route @{ Target=$fixture; LegacyHelperLocks=@('Local\RampStart.FlightSession') }
+    Assert-Failure { Check-Route } 'named Local'
     Save-Route @{ Target = $fixture; WorkingDirectory = $record }
     Assert-Failure { Check-Route } 'WorkingDirectory was not found'
     Save-Route @{ Target = $fixture; ProcessName = 'wrong\path.exe' }
@@ -320,9 +423,16 @@ class FlightFixture {
         Target = $fixture
         Arguments = ('store "{0}" "{1}" "{2}" "{3}" "{4}"' -f $game, $ready, $releaseGame, $releaseStarter, $storePid)
         ProcessName = "$gameName.exe"
+        LegacyHelperLocks = @("Local\FixtureFlight$id")
     }
     $session = Start-SessionFixture
     Wait-ForGame
+    foreach ($name in 'Local\FlightSimLauncher.Session','Local\ViperFalconHidHideSession',"Local\FixtureFlight$id") {
+        $legacyLock = [Threading.Mutex]::OpenExisting($name)
+        try {
+            if ($legacyLock.WaitOne(0)) { $legacyLock.ReleaseMutex(); throw 'A previous launcher or helper could start during this RampStart session.' }
+        } finally { $legacyLock.Dispose() }
+    }
     $starterProcess = [Diagnostics.Process]::GetProcessById([int][IO.File]::ReadAllText($storePid))
     Assert-Failure { Launch-Route } 'already running'
     Assert ((Check-Route | ConvertFrom-Json).Status -eq 'Ready') 'Check was blocked by a session.'

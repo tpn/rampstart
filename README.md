@@ -44,6 +44,14 @@ The launcher that RampStart grew out of runs a Warthog stick, Viper TQS, dual MF
 
 [See the G13 keypad, HOTAS bindings and BMS mission tools in the screenshot gallery.](docs/showcase/README.md)
 
+**Falcon BMS tools** in RampStart finds locally installed mission apps and your FoxVox shortcut. From the dashboard you can open the tablet interface, check which tools are running, refresh kneeboards and open your own radio reference.
+
+<a href="docs/mission-tools.png?raw=1"><img src="docs/mission-tools.png" width="900" alt="RampStart Falcon tools dashboard with an example tablet address, FoxVox radio profile, mission tools and kneeboard actions"></a>
+
+### Moving an existing Flight Sim Launcher cockpit
+
+Choose **Import existing cockpit** in the sidebar to preview the four reference routes from the previous launcher's local settings. RampStart can reuse installed TARGET and Logitech profiles, Steam and Store launches, the pilot's saved Falcon tool choices, and the FoxVox shortcut and microphone preference. Approving the import adds cards that have no saved RampStart configuration. The original launcher and simulator bindings stay in place. Review **Cockpit → Controller visibility** and run **Check** on each imported card before flying. [Migration and agent commands](AGENTS.md#import-an-existing-cockpit) · [FoxVox setup](docs/pilot/FoxVox.md)
+
 ## Set up your first simulator
 
 1. Open `RampStart.exe` from the folder your agent prepared. For manual setup, download **RampStart-windows.zip** from the [latest release](https://github.com/tpn/rampstart/releases/latest) and extract the whole ZIP first. You'll need Windows 10 or 11, .NET Framework 4.8, and Windows PowerShell 5.1.
@@ -82,6 +90,6 @@ if ($test.ExitCode -ne 0) { throw 'RampStart self-test failed.' }
 powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 ```
 
-The executable embeds the artwork, the three G13 reference layouts, the launcher license, and its runtime scripts. The release ZIP includes the profile pack and editable source. Extract the full ZIP so the control library and profile pickers can find their files. Routes, runtime cache and session logs live under `%LOCALAPPDATA%\RampStart`.
+The executable embeds the artwork, G13 layouts, pilot and setup guides, launcher license and runtime scripts. Extract the full release ZIP to access editable profiles, maintenance scripts, source and import tools. Routes, reference links, runtime cache and session logs live under `%LOCALAPPDATA%\RampStart`.
 
 The launcher and BMS TARGET pack use the [MIT license](LICENSE). The separately distributed DCS and War Thunder TARGET receiver packs and their companion exporters use GPLv3. [Profile credits and license scope](profiles/target/NOTICE.md)

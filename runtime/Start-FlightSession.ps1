@@ -28,7 +28,7 @@ function Get-LocalPath([string]$Value, [string]$Field, [string]$PathType) {
 }
 
 function Test-ProcessRunning([string]$Name) {
-    $matchesByName = [Diagnostics.Process]::GetProcessesByName($Name)
+    $matchesByName = @(Get-Process -Name $Name -ErrorAction SilentlyContinue)
     try { return $matchesByName.Length -gt 0 }
     finally { foreach ($process in $matchesByName) { $process.Dispose() } }
 }
@@ -84,6 +84,7 @@ function New-AppSpec([string]$Kind, [string]$Path, $Options) {
         WorkingDirectory = $cwd
         ReadyPort = 0
         LampPort = 0
+        BmsRole = ''
         CloseWithSession = $false
         ReuseExisting = $false
     }
@@ -122,6 +123,7 @@ function Get-Helpers($Route, [string]$Simulator) {
         $spec.ReadyPort = Get-ReadyPort $entry
         $spec.CloseWithSession = Get-Boolean $entry 'CloseWithSession' $false
         $spec.ReuseExisting = Get-Boolean $entry 'ReuseExisting' $false
+        if ($Simulator -eq 'BMS' -and (Get-RouteString $entry 'BmsRole')) { Set-BmsToolSpec $spec $entry }
         if ($spec.ReuseExisting -and [IO.Path]::GetExtension($path) -ne '.exe') {
             throw 'ReuseExisting requires an executable. Multiple scripts can share one PowerShell process name.'
         }
@@ -130,6 +132,7 @@ function Get-Helpers($Route, [string]$Simulator) {
 }
 
 function Start-LocalApp($Spec) {
+    if ($Spec.BmsRole -eq 'Control') { return Start-BmsControlProcess $Spec }
     $start = [Diagnostics.ProcessStartInfo]::new($Spec.Path)
     # A persistent storefront or companion must not inherit the UI's output pipes.
     $start.UseShellExecute = $true
@@ -180,9 +183,7 @@ function Start-Helper($Spec, $Started, $Transition) {
             if ($Spec.ReadyPort -and (Test-Listener $Spec.ReadyPort)) {
                 throw "Port $($Spec.ReadyPort) is already listening before starting $($Spec.Label)."
             }
-            if ($Spec.Kind -eq 'TARGET' -and $Transition.Cli) {
-                $Transition.State = Start-TargetHidHideTransition -Cli $Transition.Cli
-            }
+            if ($Spec.BmsRole) { Assert-BmsToolCanStart $Spec }
             Write-Output "Starting $($Spec.Label)."
             $process = Start-LocalApp $Spec
             if (-not $process) { throw "Windows supplied no handle for $($Spec.Label)." }
@@ -195,21 +196,18 @@ function Start-Helper($Spec, $Started, $Transition) {
         if ($Spec.Kind -eq 'TARGET' -and -not $Spec.ReadyPort) { Start-Sleep -Seconds 1 }
         while ($true) {
             if ($process.HasExited) {
-                if ($Spec.Kind -eq 'TARGET' -or $Spec.ReadyPort -or $process.ExitCode -ne 0) {
+                if ($Spec.Kind -eq 'TARGET' -or $Spec.ReadyPort -or $Spec.BmsRole -eq 'Control' -or $process.ExitCode -ne 0) {
                     throw "$($Spec.Label) exited with code $($process.ExitCode) before startup completed."
                 }
                 break
             }
-            if (-not $Spec.ReadyPort -or (Test-Listener $Spec.ReadyPort)) { break }
-            if ($clock.Elapsed.TotalSeconds -ge 40) { throw "$($Spec.Label) did not open port $($Spec.ReadyPort) within 40 seconds." }
+            if ($Spec.BmsRole -in 'Companion','Briefing','Control') {
+                if (Test-BmsToolReady $Spec $process.Id) { break }
+            } elseif (-not $Spec.ReadyPort -or (Test-Listener $Spec.ReadyPort)) { break }
+            if ($clock.Elapsed.TotalSeconds -ge 40) { throw "$($Spec.Label) did not become ready within 40 seconds." }
             Start-Sleep -Milliseconds 200
         }
-        if ($Spec.Kind -eq 'TARGET' -and $Transition.State -and $Transition.State.Cloak) {
-            Invoke-TargetHidHide $Transition.State @('--cloak-on') | Out-Null
-            if (@(Invoke-TargetHidHide $Transition.State @('--cloak-state')) -notcontains '--cloak-on') {
-                throw 'HidHide did not return to the configured cloak state for flight.'
-            }
-        }
+        if ($Spec.Kind -eq 'TARGET' -and $Transition.State) { Enable-HidHideFlight $Transition.State $Transition.Policy }
     } finally { foreach ($candidate in $old) { $candidate.Dispose() } }
 }
 
@@ -241,8 +239,8 @@ function Close-Helpers($Started, $Transition) {
         } catch { Write-Warning "Could not close $($entry.Spec.Label): $($_.Exception.Message)" }
         finally { $p.Dispose() }
     }
-    if ($Transition.State) {
-        if ((Test-ProcessRunning $Transition.ProcessName) -or (Test-ProcessRunning 'TARGETGUI') -or (Test-ProcessRunning 'TARGETScriptEditor')) {
+    if ($Transition.State -and [IO.File]::Exists($Transition.State.RecoveryPath)) {
+        if (($Transition.ProcessName -and (Test-ProcessRunning $Transition.ProcessName)) -or (Test-ProcessRunning 'TARGETGUI') -or (Test-ProcessRunning 'TARGETScriptEditor')) {
             Write-Warning 'TARGET is still open. HidHide recovery was retained. Close TARGET before restoring the saved cloak state.'
         } else { Complete-TargetHidHideTransition $Transition.State }
     }
@@ -252,6 +250,56 @@ function Assert-NoGame([string]$Expected) {
     foreach ($name in (@('Falcon BMS', 'DCS', 'aces', 'FlightSimulator2024', $Expected) | Where-Object { $_ } | Select-Object -Unique)) {
         if (Test-ProcessRunning $name) { throw "Close the running process '$name' before starting a session." }
     }
+}
+
+function Get-FlightVisibility($Policy) {
+    if ($Policy -isnot [pscustomobject]) { throw 'HidHideFlight must be a JSON object.' }
+    foreach ($key in 'Applications','Devices','Products') {
+        if ($null -eq $Policy.$key) { continue }
+        if ($Policy.$key -isnot [array]) { throw "HidHideFlight.$key must be an array of strings." }
+        foreach ($value in $Policy.$key) {
+            if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or $value -match '["\x00-\x1f]') {
+                throw "Invalid entry in HidHideFlight.$key."
+            }
+        }
+    }
+    $store = Get-Boolean $Policy 'IncludeMsfsStore' $false
+    if (!$Policy.Applications.Count -and !$store) { throw 'Choose flight applications or enable the MSFS Store application lookup.' }
+    $apps = @(foreach ($app in $Policy.Applications) {
+        if ([IO.Path]::GetExtension($app) -ne '.exe') { throw 'HidHide flight applications must be executable files.' }
+        Get-LocalPath $app 'HidHide flight application' 'Leaf'
+    })
+    $products = @(foreach ($product in $Policy.Products) {
+        if ($product -notmatch '^VID_[A-F0-9]{4}&PID_[A-F0-9]{4}$') { throw 'Use VID_1234&PID_ABCD format for each HidHide product.' }
+        $product
+    })
+    $devices = @(foreach ($id in $Policy.Devices) {
+        if ($id -notmatch '^[A-Z0-9_]+\\.+') { throw 'Invalid HidHide device instance path.' }
+        $id
+    })
+    if (!$products.Count -and !$devices.Count) { throw 'Choose a device instance or gaming product to hide during flight.' }
+    [pscustomobject]@{ Executable = Get-FilePath $Policy 'Executable' '.exe'; Inverse = Get-Boolean $Policy 'Inverse' $true
+        Applications=$apps; Devices=$devices; Products=$products; IncludeMsfsStore=$store }
+}
+
+function Close-StaleFlightApp([string]$Name, [string]$Expected) {
+    $processes = @(Get-Process -Name $Name -ErrorAction SilentlyContinue)
+    $current = [Diagnostics.Process]::GetCurrentProcess()
+    try { $desktopSession = $current.SessionId } finally { $current.Dispose() }
+    try {
+        foreach ($item in $processes) {
+            Assert-NoGame $Expected
+            if ($item.HasExited) { continue }
+            if ($item.SessionId -ne $desktopSession) { throw "$Name belongs to another Windows session. It was left running." }
+            Write-Output "Closing stale $Name."
+            if ($item.CloseMainWindow() -and $item.WaitForExit(6000)) { continue }
+            Assert-NoGame $Expected
+            if (!$item.HasExited) {
+                $item.Kill()
+                if (!$item.WaitForExit(5000)) { throw "$Name is still running." }
+            }
+        }
+    } finally { foreach ($item in $processes) { $item.Dispose() } }
 }
 
 function Get-BmsLauncherName([string]$Target) {
@@ -276,6 +324,8 @@ function Get-BmsLauncherName([string]$Target) {
 $json = Get-Content -LiteralPath $SettingsPath -Raw -Encoding UTF8
 if (-not $json -or -not $json.TrimStart().StartsWith('{')) { throw 'The route file must contain a JSON object.' }
 $route = $json | ConvertFrom-Json
+. (Get-FeatureScript 'TargetMaintenance.ps1')
+$legacyNames = @(Get-LegacyFlightLockNames $route)
 $game = (Get-RouteString $route 'ProcessName').Trim()
 if ($game -eq '.exe' -or $game -match '[\x00-\x1f<>:"/\\|?*\[\]]' -or $game -in '.', '..' -or $game.EndsWith('.') -or $game.EndsWith(' ')) {
     throw 'ProcessName must be a process name such as DCS or Falcon BMS, optionally ending in .exe.'
@@ -283,22 +333,39 @@ if ($game -eq '.exe' -or $game -match '[\x00-\x1f<>:"/\\|?*\[\]]' -or $game -in 
 if ($game.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase)) { $game = $game.Substring(0, $game.Length - 4) }
 $maintenance = $Action -in 'LampTest','Restore'
 $expected = $game
-$transition = [pscustomobject]@{ Cli = ''; ProcessName = ''; State = $null }
+$transition = [pscustomobject]@{ Cli = ''; ProcessName = ''; State = $null; Policy = $null }
+$closeStale = Get-Boolean $route 'CloseStaleLaunchers' $false
+$closeEditor = Get-Boolean $route 'CloseTargetEditor' $false
 $hidScript = $null
-$lampLibrary = $null
 $bmsLauncher = $null
 $tacviewScript = $null
 $micScript = $null
 $mic = $null
+$journal = Join-Path $env:LOCALAPPDATA 'RampStart\target-hidhide-restore.json'
+$builtInRestore = $false
 if ($maintenance) {
     $field = $Action + 'Script'
-    if (-not (Get-RouteString $route $field)) { throw "Configure $field for $Simulator first." }
-    $path = Get-FilePath $route $field '.ps1'
-    $primary = New-AppSpec $Action $path ([pscustomobject]@{})
+    if (Get-RouteString $route $field) {
+        $path = Get-FilePath $route $field '.ps1'
+        $primary = New-AppSpec $Action $path ([pscustomobject]@{})
+    } elseif ($Action -eq 'Restore' -and [IO.File]::Exists($journal)) {
+        $builtInRestore = $true
+        $hidScript = Get-FeatureScript 'TargetHidHide.ps1'
+    } else { throw "Configure $field for $Simulator first." }
     if (-not $expected -and $route.Target -is [string] -and $route.Target.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase)) {
         $expected = [IO.Path]::GetFileNameWithoutExtension($route.Target)
     }
     $helpers = @()
+    if ($closeStale) {
+        $maintenanceCli = if ($route.HidHideFlight) { Get-RouteString $route.HidHideFlight 'Executable' }
+        if (!$maintenanceCli -and $route.TargetProfile -and (Get-Boolean $route.TargetProfile 'SuspendHidHide' $false)) {
+            $maintenanceCli = Get-RouteString $route.TargetProfile 'HidHideExecutable'
+        }
+        if ($maintenanceCli) {
+            $transition.Cli = Get-LocalPath $maintenanceCli 'HidHideExecutable' 'Leaf'
+            $hidScript = Get-FeatureScript 'TargetHidHide.ps1'
+        }
+    }
 } else {
     $target = Get-FilePath $route 'Target' @('.exe','.lnk','.ps1')
     $primary = New-AppSpec 'Simulator' $target $route
@@ -309,16 +376,26 @@ if ($maintenance) {
         if (-not $game) { throw 'A shortcut requires the final simulator ProcessName so RampStart can follow it.' }
     }
     if (-not $expected -and $extension -eq '.exe') { $expected = $targetName }
+    if ($Simulator -eq 'BMS' -and @($route.Companions | Where-Object BmsRole).Count) { . (Get-FeatureScript 'BmsTools.ps1') }
     $helpers = @(Get-Helpers $route $Simulator)
-    if ($helpers | Where-Object LampPort -gt 0) { $lampLibrary = Get-FeatureScript 'TargetMaintenance.ps1' }
-    if ($route.TargetProfile -and (Get-Boolean $route.TargetProfile 'SuspendHidHide' $false)) {
+    if ($null -ne $route.HidHideFlight) {
+        $transition.Policy = Get-FlightVisibility $route.HidHideFlight
+        $transition.Cli = $transition.Policy.Executable
+    } elseif ($route.TargetProfile -and (Get-Boolean $route.TargetProfile 'SuspendHidHide' $false)) {
         $transition.Cli = Get-FilePath $route.TargetProfile 'HidHideExecutable' '.exe'
+    }
+    if ($route.TargetProfile) {
         $transition.ProcessName = [IO.Path]::GetFileNameWithoutExtension($route.TargetProfile.Executable)
+    }
+    if ($transition.Cli) {
         $hidScript = Get-FeatureScript 'TargetHidHide.ps1'
     }
     if ($Simulator -eq 'BMS') {
         if ($Action -eq 'Launch') { $bmsLauncher = Get-BmsLauncherName $target }
         $micEnabled = Get-Boolean $route 'FoxVoxVrMic' $false
+        if (Get-Boolean $route 'FoxVoxMicFollowsTool' $false) {
+            $micEnabled = $micEnabled -and @($helpers | Where-Object BmsRole -eq 'FoxVox').Count -gt 0
+        }
         if ($null -ne $route.EnableBmsTacview -or $micEnabled) {
             $falconRoot = Get-LocalPath (Get-RouteString $route 'FalconRoot') 'FalconRoot' 'Container'
         }
@@ -342,18 +419,75 @@ if ($maintenance) {
 
 $mutex = [Threading.Mutex]::new($false, 'Local\RampStart.FlightSession')
 $locked = $false
+$hardwareMutex = $null
+$hardwareLocked = $false
+$legacyLocks = $null
 $starter = $null
 $started = [Collections.Generic.List[object]]::new()
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (-not $locked) { throw 'Another RampStart session is already running.' }
+    if ($closeStale -and $expected -in 'FalconBMS.Launcher','FalconBMS_Alternative_Launcher') { $expected = 'Falcon BMS' }
     Assert-NoGame $expected
-    if ($bmsLauncher -or $route.TargetProfile -or $maintenance) {
+    $hardwareMutex = [Threading.Mutex]::new($false,'Local\RampStart.TargetMaintenance')
+    try { $hardwareLocked = $hardwareMutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $hardwareLocked=$true }
+    if (!$hardwareLocked) { throw 'Another TARGET maintenance operation is running.' }
+    $switchControllers = $closeStale -or $bmsLauncher -or $route.TargetProfile -or $transition.Policy -or $maintenance
+    $closingPrevious = $false
+    if ($switchControllers) {
+        # Check before closing a launcher, suspending HidHide or touching any editor.
+        if (($closeStale -or $transition.Cli -or $route.TargetProfile) -and (Test-ProcessRunning 'TARGETScriptEditor') -and !($closeStale -and $closeEditor)) {
+            throw 'Close the existing TARGET editor first or explicitly enable closing the editor when switching.'
+        }
         foreach ($launcherName in 'FalconBMS.Launcher','FalconBMS_Alternative_Launcher') {
-            if (Test-ProcessRunning $launcherName) { throw 'Close BMS Launcher before changing its controller session.' }
+            if (Test-ProcessRunning $launcherName) {
+                if (!$closeStale) { throw 'Close BMS Launcher before changing its controller session.' }
+                Close-StaleFlightApp $launcherName $expected
+                $closingPrevious = $true
+            }
+        }
+    }
+    $legacyLocks = Enter-LegacyFlightLocks $legacyNames $closingPrevious { Assert-NoGame $expected }
+    Assert-NoGame $expected
+    if ($switchControllers) {
+        if ($transition.Cli -or $route.TargetProfile -or $closeStale -or $maintenance) {
+            foreach ($record in 'FlightSimLauncher\target-hidhide-restore.json','FalconBMS-HidHide\restore.json') {
+                if ([IO.File]::Exists((Join-Path $env:LOCALAPPDATA $record))) {
+                    throw 'Flight Sim Launcher has an unfinished controller recovery. Close TARGET and use Restore controllers in the original launcher before continuing.'
+                }
+            }
+        }
+        $activeTarget = (Test-ProcessRunning 'TARGETGUI') -or (Test-ProcessRunning 'TARGETScriptEditor')
+        if ($transition.ProcessName -and (Test-ProcessRunning $transition.ProcessName) -and $transition.ProcessName -ne 'TARGETGUI') {
+            throw 'Close the existing TARGET profile before starting a session.'
+        }
+        if ($activeTarget -and !$closeStale -and ($transition.Cli -or $route.TargetProfile)) { throw 'Close the existing TARGET profile before starting a session.' }
+        if ($transition.Cli -and $hidScript -and (!$maintenance -or $activeTarget)) {
+            Assert-NoGame $expected
+            . $hidScript
+            $transition.State = Start-TargetHidHideTransition -Cli $transition.Cli -Full:($null -ne $transition.Policy) -Session $transition
+        }
+        if ($closeStale) {
+            Close-StaleFlightApp 'TARGETGUI' $expected
+            if ($closeEditor) { Close-StaleFlightApp 'TARGETScriptEditor' $expected }
         }
     }
     if ($maintenance) {
+        if ($transition.State) {
+            Complete-TargetHidHideTransition $transition.State
+            $transition.State = $null
+        }
+        if ($builtInRestore) {
+            . $hidScript
+            if ([IO.File]::Exists($journal)) { Restore-SavedCloak (Get-HidHideRecoveryCli $route $journal) $journal $route }
+            Write-Output 'Controller recovery completed.'
+            return
+        }
+        # The distributed maintenance script takes this same controller lock in
+        # its child process. The parent retains the flight lock until it returns.
+        $hardwareMutex.ReleaseMutex()
+        $hardwareLocked = $false
+        Exit-LegacyFlightLocks $legacyLocks
         Write-Output "Running $Action for $Simulator."
         $child = [Diagnostics.ProcessStartInfo]::new((Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'))
         $child.Arguments = '-NoProfile -NonInteractive -File "' + $primary.Path + '"'
@@ -370,8 +504,7 @@ try {
         Write-Output "$Action completed."
         return
     }
-    if ($lampLibrary) { . $lampLibrary }
-    if ($hidScript) { . $hidScript }
+    if ($transition.Policy -and !$route.TargetProfile) { Enable-HidHideFlight $transition.State $transition.Policy }
     foreach ($helper in $helpers) { Start-Helper $helper $started $transition }
     if ($helpers.Count) { Assert-NoGame $expected }
     if ($micScript) {
@@ -383,6 +516,11 @@ try {
         Set-BmsTacviewOutput -FalconRoot $falconRoot -Enabled $enableTacview
     }
     Write-Output "Launching $Simulator."
+    if ($extension -eq '.ps1' -and !$route.TargetProfile -and !$transition.Policy) {
+        # A blocking simulator wrapper can invoke the original coordinator itself.
+        # Give it ownership of the legacy mutex while RampStart holds its own.
+        Exit-LegacyFlightLocks $legacyLocks
+    }
     $starter = Start-LocalApp $primary
     # BMS Launcher V3 saves bindings on exit. Preserve TARGET for both processes,
     # even when the pilot closes one first or spends time editing a profile.
@@ -438,6 +576,9 @@ try {
     }
     finally {
         if ($null -ne $starter) { $starter.Dispose() }
+        if ($legacyLocks) { Exit-LegacyFlightLocks $legacyLocks }
+        if ($hardwareLocked) { $hardwareMutex.ReleaseMutex() }
+        if ($hardwareMutex) { $hardwareMutex.Dispose() }
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
     }

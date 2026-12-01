@@ -27,3 +27,5 @@ The BMS view distinguishes the pinky switch’s tap and hold behavior and lists 
 The cockpit’s tools page brings together tablet access, mission cards, briefings and kneeboards. RampStart’s public **Falcon BMS tools** window lets a pilot locate their own tools, launch one manually or enable it for a session.
 
 <a href="mission-tools.png?raw=1"><img src="mission-tools.png" width="900" alt="Reference BMS tools page showing the tablet panel, tool status, and actions"></a>
+
+RampStart's own dashboard includes tool discovery, local FoxVox radio profiles, browser readiness and kneeboard actions. [Open the public dashboard at full resolution](../mission-tools.png?raw=1).

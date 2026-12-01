@@ -75,7 +75,7 @@ namespace RampStart
         internal static string PackPath(params string[] relative)
         {
             var path = Path.Combine(relative);
-            var root = AppDomain.CurrentDomain.BaseDirectory;
+            var root = Path.GetDirectoryName(typeof(StyledWindow).Assembly.Location);
             var sidecar = Path.Combine(root, path);
             if (File.Exists(sidecar) || Directory.Exists(sidecar)) return sidecar;
             // In a source checkout the build output lives in dist/.

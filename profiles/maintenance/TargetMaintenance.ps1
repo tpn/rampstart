@@ -1,4 +1,50 @@
 # Loaded by the per-card scripts. The RampStart coordinator serializes card actions.
+function Get-LegacyFlightLockNames($Route) {
+    $helpers = $Route.LegacyHelperLocks
+    if ($null -ne $helpers -and ($helpers -isnot [array] -or $helpers.Count -gt 8)) {
+        throw 'LegacyHelperLocks must be an array of up to eight local flight-helper mutex names.'
+    }
+    'Local\FlightSimLauncher.Session'
+    foreach ($name in @($helpers | Sort-Object -Unique)) {
+        if (!$name) { continue }
+        if ($name -isnot [string] -or $name -notmatch '^Local\\[A-Z0-9_. -]{1,96}$' -or
+            $name -notmatch '(Flight|Lamp|HidHide|Leds|Session)' -or $name -match '^Local\\(RampStart|FlightSimLauncher)\.') {
+            throw 'Use only named Local flight, lamp or controller-session mutexes from your installed helpers.'
+        }
+        if ($name -ne 'Local\ViperFalconHidHideSession') { $name }
+    }
+    # The original per-simulator helpers take their own locks before this shared one.
+    'Local\ViperFalconHidHideSession'
+}
+
+function Exit-LegacyFlightLocks($Locks) {
+    for ($i=$Locks.Count-1; $i -ge 0; $i--) {
+        try { $Locks[$i].ReleaseMutex() } finally { $Locks[$i].Dispose() }
+    }
+    $Locks.Clear()
+}
+
+function Enter-LegacyFlightLocks([string[]]$Names, [bool]$WaitForCleanup, [scriptblock]$RecheckGame) {
+    $held = [Collections.Generic.List[Threading.Mutex]]::new()
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        foreach ($name in $Names) {
+            $handle = [Threading.Mutex]::new($false,$name)
+            $owned = $false
+            try {
+                do {
+                    try { $owned = $handle.WaitOne(200) } catch [Threading.AbandonedMutexException] { $owned = $true }
+                    if ($owned) { break }
+                    if ($RecheckGame) { & $RecheckGame }
+                } while ($WaitForCleanup -and $clock.Elapsed.TotalSeconds -lt 35)
+                if (!$owned) { throw "The previous Flight Sim Launcher session or controller helper is still active ($name)." }
+                $held.Add($handle)
+            } finally { if (!$owned) { $handle.Dispose() } }
+        }
+        return ,$held
+    } catch { Exit-LegacyFlightLocks $held; throw }
+}
+
 function Assert-MaintenanceIdle($Route) {
     $names = @('TARGETGUI','TARGETScriptEditor','DCS','Falcon BMS','FalconBMS.Launcher',
                'FalconBMS_Alternative_Launcher','aces','FlightSimulator2024','BMS2Target')
@@ -92,13 +138,20 @@ function Connect-LampReceiver([int]$Port, $Receiver) {
 function Restore-SavedCloak([string]$Cli, [string]$Journal, $Route) {
     Assert-MaintenanceIdle $Route
     if (![IO.File]::Exists($Journal)) { Write-Output 'No pending RampStart HidHide recovery.'; return }
-    $saved = Get-Content -LiteralPath $Journal -Raw | ConvertFrom-Json
-    if ($saved.Cloak -isnot [bool]) { throw 'Invalid HidHide recovery journal.' }
-    Complete-TargetHidHideTransition ([pscustomobject]@{ Cli=$Cli; RecoveryPath=$Journal; Cloak=$saved.Cloak })
+    Complete-TargetHidHideTransition ([pscustomobject]@{ Cli=$Cli; RecoveryPath=$Journal })
+}
+
+function Get-HidHideRecoveryCli($Route, [string]$Journal) {
+    $recorded = if ([IO.File]::Exists($Journal)) { (Read-HidHideJournal $Journal).HidHideExecutable }
+    $standard = Join-Path $env:ProgramFiles 'Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe'
+    foreach ($path in $recorded,$Route.HidHideFlight.Executable,$Route.TargetProfile.HidHideExecutable,$standard) {
+        if ($path -and [IO.File]::Exists($path)) { return Get-MaintenanceExe $path 'HidHideCLI.exe' }
+    }
+    throw 'Select the installed HidHideCLI.exe in the cockpit settings to recover the saved controller configuration.'
 }
 
 function Invoke-RampStartMaintenance(
-    [ValidateSet('BMS','DCS','WarThunder')][string]$Simulator,
+    [ValidateSet('BMS','DCS','WarThunder','MSFS2024')][string]$Simulator,
     [ValidateSet('LampTest','Restore')][string]$Action,
     [string]$DataRoot = (Join-Path $env:LOCALAPPDATA 'RampStart')
 ) {
@@ -108,22 +161,30 @@ function Invoke-RampStartMaintenance(
     $route = Get-Content -LiteralPath $routeFile -Raw -Encoding UTF8 | ConvertFrom-Json
     $mutex = [Threading.Mutex]::new($false, 'Local\RampStart.TargetMaintenance')
     $locked = $false
+    $legacyLocks = $null
     try {
         try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
         if (!$locked) { throw 'Another TARGET maintenance operation is running.' }
+        $legacyLocks = Enter-LegacyFlightLocks @(Get-LegacyFlightLockNames $route) $false $null
+        foreach ($record in 'FlightSimLauncher\target-hidhide-restore.json','FalconBMS-HidHide\restore.json') {
+            if ([IO.File]::Exists((Join-Path $env:LOCALAPPDATA $record))) {
+                throw 'Complete the pending controller recovery in the original Flight Sim Launcher first.'
+            }
+        }
         Assert-MaintenanceIdle $route
         $target = $route.TargetProfile
-        $enabled = $target.SuspendHidHide -is [bool] -and $target.SuspendHidHide
+        $enabled = ($target.SuspendHidHide -is [bool] -and $target.SuspendHidHide) -or ($null -ne $route.HidHideFlight)
         $journal = Join-Path $DataRoot 'target-hidhide-restore.json'
-        if ($enabled) {
-            $cli = Get-MaintenanceExe $target.HidHideExecutable 'HidHideCLI.exe'
+        if ($enabled -or ($Action -eq 'Restore' -and [IO.File]::Exists($journal))) {
             . (Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'examples\TargetHidHide.ps1')
+            $cli = Get-HidHideRecoveryCli $route $journal
         }
         if ($Action -eq 'Restore') {
-            if (!$enabled) { throw 'Enable the TARGET HidHide transition and select the installed CLI on this card first.' }
+            if (!$enabled -and ![IO.File]::Exists($journal)) { Write-Output 'No pending RampStart HidHide recovery.'; return }
             Restore-SavedCloak $cli $journal $route
             return
         }
+        if ($Simulator -eq 'MSFS2024') { throw 'MSFS 2024 has no included lamp receiver.' }
         $ports = @{ BMS=2323; DCS=29914; WarThunder=29915 }
         $entries = @{ BMS='FalconBMS.tmc'; DCS='TMHotasLEDSync.tmc'; WarThunder='WarThunder.tmc' }
         $activePorts = @(Get-ListeningPorts)
@@ -153,6 +214,7 @@ function Invoke-RampStartMaintenance(
             }
         }
     } finally {
+        if ($legacyLocks) { Exit-LegacyFlightLocks $legacyLocks }
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
     }

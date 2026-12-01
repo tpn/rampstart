@@ -28,6 +28,21 @@ If the checkout's version has no published binary, use a published tag's full ZI
 
 ## Configure before changing code
 
+### Import an existing cockpit
+
+If the pilot already uses Flight Sim Launcher, read its saved settings and preview the migration from the new **RampStart** executable. In its extracted release folder run the first command. Use the second after the pilot approves the preview.
+
+```powershell
+.\RampStart.exe --preview-import | Out-Host
+.\RampStart.exe --import-cockpit | Out-Host
+```
+
+Both commands accept an optional final argument pointing at the old `settings.json`. The sidebar offers the same preview and import. The importer reads local settings, game installations, G13 associations, and the installed profile paths. It creates only missing cards under the current Windows account. Check all imported cards, the FoxVox shortcut and its local `.fvx`, the Tacview choice, and both HidHide lists. The reference rig closes old launchers and the TARGET editor when switching. Review these options with the pilot and save open TARGET edits before a live test. [Cockpit setup](docs/COCKPIT.md) · [FoxVox](docs/pilot/FoxVox.md)
+
+Use **Control library** to attach the pilot's own guides. The optional [reference importer](tools/Import-LocalPilotReferences.ps1) takes the old launcher's docs folder with `-ReferenceDirectory`. It stores links in local app data. Keep radio profiles, local reference PDFs, device assignments, personal paths, logs and backups out of public commits.
+
+### Set up a card
+
 1. Record the pilot's known-working launch target, arguments, working directory, and final process name. Distinguish the simulator install folder from its user configuration folder. For example, DCS stores per-user controls in its active Saved Games tree. Keep the local paths and device identifiers in the pilot's settings.
 2. Run the self-test for the executable you will use. For a release installation, open the path returned above. For a source build, open `dist\RampStart.exe`.
 3. Use **Set up** on the chosen card. A standalone DCS install with a native stick, for example, only needs the pilot's DCS executable. Select **Save**, then **Check**. Use a confirmed final process name for a launcher that hands off to the game. Windows shortcut routes require that name. Direct executable routes can use their own process lifetime.
@@ -73,7 +88,7 @@ To add a simulator, give it a stable ID in the card list, local settings path sw
 Fresh routes leave hardware integration fields empty. Only enable features the pilot selected.
 
 - [BMS Tacview](examples/BmsTacview.ps1) updates `g_bTacviewRealTime` and backs up the BMS user configuration when a change is needed. The Cockpit menu has separate choices to preserve, enable, or disable it. Its [test](tests/Test-BmsTacview.ps1) uses a temporary BMS tree.
-- [TARGET and HidHide](examples/TargetHidHide.ps1) snapshots the global hiding switch, suspends it during TARGET transitions, and verifies restoration. Its [test](tests/Test-TargetHidHide.ps1) substitutes a fake driver. The route uses the pilot's existing flight-device lists.
+- [TARGET and HidHide](examples/TargetHidHide.ps1) supports cloak-only transitions and an optional full flight policy. The full policy snapshots and restores inverse mode and both lists, rediscovers chosen USB products, and works with native MSFS inputs. Its [test](tests/Test-TargetHidHide.ps1) substitutes a fake driver.
 - [FoxVox VR microphone switching](runtime/FoxVoxVrMic.ps1) follows BMS and applies per-app capture preferences only when selected. Its [test](tests/Test-FoxVoxVrMic.ps1) substitutes mock audio endpoints.
 
 Run the full coordinator fixtures with simulators, BMS Launcher and TARGET closed. Run the relevant pack and viewer tests after changes.
@@ -86,7 +101,10 @@ powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 powershell.exe -NoProfile -File .\tests\Test-Profiles.ps1
 powershell.exe -NoProfile -File .\tests\Test-SimulatorInputs.ps1
 powershell.exe -NoProfile -File .\tests\Test-Maintenance.ps1
+powershell.exe -NoProfile -File .\tests\Test-WarThunderBridge.ps1
 ```
+
+Use the assembly-path option on [cockpit import](tests/Test-CockpitImport.ps1) and [BMS tool](tests/Test-BmsTools.ps1) fixtures when testing a released executable.
 
 The HOTAS viewer test loads the executable. For a release, use its matching test script and the `$launcher` path from the download step. For a source build, run `.\tests\Test-HotasViewer.ps1` after building.
 

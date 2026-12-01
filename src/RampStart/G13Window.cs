@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +20,8 @@ namespace RampStart
         private readonly ComboBox bank = new ComboBox { ItemsSource = new[] { "M1", "M2", "M3" }, MinWidth = 70 };
         private readonly StackPanel keys = new StackPanel();
         private readonly TextBlock source;
+        private readonly Button print;
+        private static readonly int[] RowSizes = { 7, 7, 5, 3, 7 };
         private readonly Dictionary<string,Dictionary<string,Dictionary<string,string[]>>> captions;
         public G13Window()
         {
@@ -39,6 +43,14 @@ namespace RampStart
             row.Children.Add(Btn("Use included layout", () => {
                 var id = (string)simulator.SelectedItem; var r = Launcher.Load(id); r.LogitechProfile = ""; Launcher.Save(id, r); Display();
             }));
+            print = Btn("Printable sheets…", () => {
+                string id = (string)simulator.SelectedItem;
+                var folder = Directory.CreateDirectory(Path.Combine(Launcher.DataDirectory, "layouts"));
+                var path = Path.Combine(folder.FullName, id + "-G13.html");
+                File.WriteAllText(path, PrintableSheets(id, Launcher.Load(id).LogitechProfile), new UTF8Encoding(false));
+                Open(path);
+            });
+            row.Children.Add(print);
             var zoom = new Slider { Minimum = 0.65, Maximum = 1.7, Value = 1, Width = 110, Margin = new Thickness(9, 0, 0, 0), ToolTip = "Layout zoom" };
             row.Children.Add(Txt("Zoom")); row.Children.Add(zoom);
             zoom.ValueChanged += (s,e) => keys.LayoutTransform = new ScaleTransform(zoom.Value, zoom.Value);
@@ -47,8 +59,68 @@ namespace RampStart
             simulator.SelectedIndex = bank.SelectedIndex = 0;
             simulator.SelectionChanged += (s,e) => Display(); bank.SelectionChanged += (s,e) => Display(); Display();
         }
+        private Dictionary<string,string[]> ReadBank(string id, string local, int mode, out Dictionary<string,string[]> labels)
+        {
+            labels = null;
+            using (var input = string.IsNullOrWhiteSpace(local)
+                ? typeof(G13Window).Assembly.GetManifestResourceStream("RampStart.G13." + id + ".xml") : File.OpenRead(local)) {
+                if (input == null) throw new InvalidDataException("Choose a local G13 profile for this simulator.");
+                var map = ParseBank(input, mode, out var signature);
+                bool useCaptions = string.IsNullOrWhiteSpace(local);
+                if (!useCaptions && captions.ContainsKey(id))
+                    using (var original = typeof(G13Window).Assembly.GetManifestResourceStream("RampStart.G13." + id + ".xml")) {
+                        ParseBank(original, mode, out var expected);
+                        useCaptions = string.Equals(signature, expected, StringComparison.Ordinal);
+                    }
+                if (useCaptions && captions.TryGetValue(id,out var banks))
+                    banks.TryGetValue(id == "WarThunder" ? "All" : "M" + mode,out labels);
+                return map;
+            }
+        }
+        internal string PrintableSheets(string id, string local)
+        {
+            var html = new StringBuilder();
+            html.Append(@"<!doctype html><html lang=""en""><meta charset=""utf-8""><title>RampStart G13 layouts</title><style>
+@page{size:landscape;margin:9mm}*{box-sizing:border-box}body{font:14px 'Segoe UI',sans-serif;color:#152e39;background:white;margin:0}
+main{max-width:1080px;margin:auto;padding:8px}h1{font-size:22px;margin:0 0 10px}.row{display:flex;justify-content:center;gap:4px;margin:4px 0}
+.key{width:13.6%;padding:5px 6px;border:1px solid #94a9af;border-radius:4px;overflow-wrap:anywhere}
+.key b,.key small{display:block}.key small{font:11px Consolas,monospace;color:#38505a}.key span{color:#344c56;font-size:12px}
+section{margin:22px 0}.help{margin:12px 0 22px}@media print{main{max-width:none;padding:0}section{margin:0;break-before:page}
+section:first-of-type{break-before:auto}.help{display:none}.row{break-inside:avoid}}</style><main>
+<p class=""help"">Use your browser’s Print command to print the three banks or save them as a PDF. Choose a page range to print one bank.</p>");
+            for (int mode = 1; mode <= 3; mode++) {
+                var map = ReadBank(id, local, mode, out var labels);
+                html.Append("<section><h1>").Append(WebUtility.HtmlEncode(id)).Append(" · Logitech G13 · M").Append(mode).Append("</h1>");
+                int number = 1;
+                foreach (int length in RowSizes) {
+                    html.Append("<div class=\"row\">");
+                    for (int i = 0; i < length; i++, number++) {
+                        string key = "G" + number;
+                        string[] caption = null;
+                        labels?.TryGetValue(key, out caption);
+                        map.TryGetValue(key, out var binding);
+                        html.Append("<div class=\"key\"><small>").Append(key).Append("</small><b>")
+                            .Append(WebUtility.HtmlEncode(caption?[0] ?? binding?[0] ?? "Unassigned")).Append("</b><span>")
+                            .Append(WebUtility.HtmlEncode(caption?[1] ?? binding?[1] ?? "")).Append("</span></div>");
+                    }
+                    html.Append("</div>");
+                }
+                html.Append("</section>");
+            }
+            return html.Append("</main></html>").ToString();
+        }
 
-        internal static Dictionary<string,string[]> Parse(Stream stream, int mode)
+        internal static Dictionary<string,string[]> Parse(Stream stream, int mode) => ParseBank(stream,mode,out _);
+
+        // The generated local XML may have different GUIDs or game associations.
+        // Captions apply only to banks with the same macros, steps, bindings and Lua.
+        private static XElement MacroContents(XElement element) => new XElement(element.Name,
+            element.Attributes().Where(a => !a.IsNamespaceDeclaration &&
+                (element.Name.LocalName != "macro" || (a.Name != "guid" && a.Name != "color" && a.Name != "hidden")))
+                .OrderBy(a => a.Name.ToString(),StringComparer.Ordinal),
+            element.Nodes().Select(node => node is XElement child ? MacroContents(child) : node));
+
+        private static Dictionary<string,string[]> ParseBank(Stream stream, int mode, out string signature)
         {
             using (var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 16000000 }))
             {
@@ -57,56 +129,56 @@ namespace RampStart
                 var macros = (profile.Element(ns + "macros")?.Elements(ns + "macro") ?? Enumerable.Empty<XElement>())
                     .ToDictionary(m => (string)m.Attribute("guid"), StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string,string[]>();
+                var assignments = new List<XElement>();
                 foreach (var a in profile.Elements(ns+"assignments").Where(g => ((string)g.Attribute("devicecategory") ?? "").Contains("LeftHandedController"))
                     .Elements(ns+"assignment").Where(e => (string)e.Attribute("shiftstate") == mode.ToString()))
                 {
                     var key = (string)a.Attribute("contextid");
                     if (key == null || !macros.TryGetValue((string)a.Attribute("macroguid") ?? "",out var macro)) continue;
+                    assignments.Add(new XElement("slot",new XAttribute("key",key), (string)macro.Attribute("name") ?? ""));
                     var title = Regex.Replace((string)macro.Attribute("name") ?? "", @"^M[123]\s+G\d+:\s*", "");
                     var strokes = macro.Descendants().Where(e => e.Name.LocalName == "key" && (string)e.Attribute("direction") != "up")
                         .Select(e => (string)e.Attribute("value")).Where(k => k != null);
                     map[key] = new[] { title, string.Join(" · ", strokes) };
                 }
+                signature = new XElement("bank",
+                    macros.Values.Select(MacroContents).OrderBy(m => (string)m.Attribute("name"),StringComparer.Ordinal),
+                    assignments.OrderBy(a => (string)a.Attribute("key"),StringComparer.Ordinal),
+                    new XElement("script",(string)profile.Element(ns+"script"))).ToString(SaveOptions.DisableFormatting);
                 return map;
             }
         }
         private void Display()
         {
             keys.Children.Clear();
+            print.IsEnabled = false;
             try
             {
                 var id = (string)simulator.SelectedItem;
                 var local = Launcher.Load(id).LogitechProfile;
-                using (var input = string.IsNullOrWhiteSpace(local)
-                    ? typeof(G13Window).Assembly.GetManifestResourceStream("RampStart.G13." + id + ".xml") : File.OpenRead(local))
+                var map = ReadBank(id, local, bank.SelectedIndex + 1, out var labels);
+                source.Text = string.IsNullOrWhiteSpace(local) ? "Included cockpit profile" : Path.GetFileName(local);
+                int number = 1;
+                foreach (int count in RowSizes)
                 {
-                    if (input == null) { source.Text = "Choose a local G13 profile for this simulator."; return; }
-                    var map = Parse(input, bank.SelectedIndex + 1);
-                    Dictionary<string,string[]> labels = null;
-                    if (string.IsNullOrWhiteSpace(local) && captions.TryGetValue(id, out var banks))
-                        banks.TryGetValue(id == "WarThunder" ? "All" : "M" + (bank.SelectedIndex + 1), out labels);
-                    source.Text = string.IsNullOrWhiteSpace(local) ? "Included cockpit profile" : Path.GetFileName(local);
-                    int number = 1;
-                    foreach (int count in new[] { 7, 7, 5, 3, 7 })
+                    var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+                    keys.Children.Add(row);
+                    for (int i = 0; i < count; i++, number++)
                     {
-                        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-                        keys.Children.Add(row);
-                        for (int i = 0; i < count; i++, number++)
-                        {
-                            var key = "G" + number; map.TryGetValue(key, out var binding);
-                            var cell = new StackPanel();
-                            cell.Children.Add(Txt(key, 12));
-                            string[] label = null;
-                            labels?.TryGetValue(key, out label);
-                            var action = Txt(label?[0] ?? binding?[0] ?? "Unassigned", 16);
-                            action.Foreground = Brushes.White; action.FontWeight = FontWeights.SemiBold; cell.Children.Add(action);
-                            var stroke = Txt(label?[1] ?? binding?[1] ?? "", 12);
-                            stroke.MaxHeight = 36; cell.ToolTip = binding == null ? "Unassigned" : string.Join("\n", binding); cell.Children.Add(stroke);
-                            row.Children.Add(new Border { Child = cell, Width = 142, MinHeight = 85, Padding = new Thickness(8),
-                                CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Color.FromRgb(26, 48, 61)), Margin = new Thickness(3) });
-                        }
+                        var key = "G" + number; map.TryGetValue(key, out var binding);
+                        var cell = new StackPanel();
+                        cell.Children.Add(Txt(key, 12));
+                        string[] label = null;
+                        labels?.TryGetValue(key, out label);
+                        var action = Txt(label?[0] ?? binding?[0] ?? "Unassigned", 16);
+                        action.Foreground = Brushes.White; action.FontWeight = FontWeights.SemiBold; cell.Children.Add(action);
+                        var stroke = Txt(label?[1] ?? binding?[1] ?? "", 12);
+                        stroke.MaxHeight = 36; cell.ToolTip = binding == null ? "Unassigned" : string.Join("\n", binding); cell.Children.Add(stroke);
+                        row.Children.Add(new Border { Child = cell, Width = 142, MinHeight = 85, Padding = new Thickness(8),
+                            CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Color.FromRgb(26, 48, 61)), Margin = new Thickness(3) });
                     }
                 }
+                print.IsEnabled = true;
             } catch (Exception ex) { source.Text = ex.Message; }
         }
     }

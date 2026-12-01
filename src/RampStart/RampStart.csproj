@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Description>A Windows flight sim launcher you can adapt to your own cockpit.</Description>
     <ApplicationIcon>..\..\assets\RampStart.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -23,8 +23,15 @@
     <Resource Include="..\..\assets\artwork\msfs.png" Link="Art\msfs.png" />
     <EmbeddedResource Include="..\..\runtime\Start-FlightSession.ps1;..\..\runtime\FoxVoxVrMic.ps1;..\..\runtime\SteamVrHeadset.ps1;..\..\runtime\SteamVrHeadset.cs;..\..\runtime\FoxVoxAudio.cs;..\..\runtime\FoxVoxRecognition.cs;..\..\examples\BmsTacview.ps1;..\..\examples\TargetHidHide.ps1" LogicalName="RampStart.Runtime.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="RampStart.LICENSE" />
+    <EmbeddedResource Include="..\..\docs\COCKPIT.md" LogicalName="RampStart.Guide.Cockpit" />
+    <EmbeddedResource Include="..\..\docs\pilot\Controls.md" LogicalName="RampStart.Guide.Controls" />
+    <EmbeddedResource Include="..\..\docs\pilot\FoxVox.md" LogicalName="RampStart.Guide.FoxVox" />
+    <EmbeddedResource Include="..\..\profiles\README.md" LogicalName="RampStart.Guide.Profiles" />
+    <EmbeddedResource Include="..\..\profiles\simulator-input\README.md" LogicalName="RampStart.Guide.Bindings" />
+    <EmbeddedResource Include="..\..\AGENTS.md" LogicalName="RampStart.Guide.Agents" />
     <EmbeddedResource Include="..\..\profiles\logitech-g13\BMS.xml;..\..\profiles\logitech-g13\DCS.xml;..\..\profiles\logitech-g13\WarThunder.xml" LogicalName="RampStart.G13.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\profiles\logitech-g13\reference-labels.json" LogicalName="RampStart.G13.Labels.json" />
     <EmbeddedResource Include="..\..\profiles\maintenance\TargetMaintenance.ps1" LogicalName="RampStart.Runtime.TargetMaintenance.ps1" />
+    <EmbeddedResource Include="..\..\runtime\BmsTools.ps1" LogicalName="RampStart.Runtime.BmsTools.ps1" />
   </ItemGroup>
 </Project>

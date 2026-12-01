@@ -149,6 +149,21 @@ function Get-FalconMicGame([string]$FalconRoot, $Cache) {
     if ($Cache.Vr) { return $game }
 }
 
+function Restore-PreviousFoxVoxJournal($Current, $Previous, $Fox) {
+    if (!$Fox) { return }
+    if (![IO.File]::Exists($Previous.Journal)) {
+        if ($Previous.RefreshTries -gt 0) { Complete-FoxVoxMicRefresh $Previous $Fox $false }
+        return
+    }
+    if ([IO.File]::Exists($Current.Journal) -and
+        [IO.File]::GetLastWriteTimeUtc($Current.Journal) -ge [IO.File]::GetLastWriteTimeUtc($Previous.Journal)) {
+        Sync-FoxVoxMicRoute $Current $Fox '' ''
+    }
+    # The legacy file contains the same versioned, executable-specific record.
+    # Sync verifies the original executable and preserves a pilot's manual change.
+    Sync-FoxVoxMicRoute $Previous $Fox '' ''
+}
+
 function Invoke-FoxVoxMicMonitor {
     $ErrorActionPreference = 'Stop'
     $data = Join-Path $env:LOCALAPPDATA 'RampStart'
@@ -157,8 +172,11 @@ function Invoke-FoxVoxMicMonitor {
     try { $appKey = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($WatchFoxExecutable.ToUpperInvariant()))).Replace('-','') }
     finally { $hash.Dispose() }
     $route = @{ Journal=(Join-Path $data "foxvox-mic-$appKey.json"); Log=(Join-Path $data 'foxvox-mic.log'); Flight=''; Target='' }
+    $previousRoute = @{ Journal=(Join-Path $env:LOCALAPPDATA "FlightSimLauncher\foxvox-mic-$appKey.json"); Log=$route.Log; Flight=''; Target='' }
     $mutex = [Threading.Mutex]::new($false, "Local\RampStart.FoxVoxMic.$appKey")
+    $previousMutex = [Threading.Mutex]::new($false, "Local\FlightSimLauncher.FoxVoxMic.$appKey")
     $locked = $false
+    $previousLocked = $false
     $stop = $null
     $owner = $null
     try {
@@ -169,6 +187,10 @@ function Invoke-FoxVoxMicMonitor {
             try { $locked = $mutex.WaitOne(500) } catch [Threading.AbandonedMutexException] { $locked = $true }
         }
         if (!$locked) { return }
+        while (!$previousLocked -and !$owner.HasExited -and !$stop.WaitOne(0)) {
+            try { $previousLocked = $previousMutex.WaitOne(500) } catch [Threading.AbandonedMutexException] { $previousLocked = $true }
+        }
+        if (!$previousLocked) { return }
         Add-Type -Path (Join-Path $PSScriptRoot 'FoxVoxAudio.cs')
         . (Join-Path $PSScriptRoot 'SteamVrHeadset.ps1')
         $cache = @{}
@@ -177,6 +199,7 @@ function Invoke-FoxVoxMicMonitor {
         while (!$owner.HasExited -and !$stop.WaitOne(0)) {
             try {
                 $fox = Get-FoxVoxMicProcess $WatchFoxExecutable
+                Restore-PreviousFoxVoxJournal $route $previousRoute $fox
                 $game = Get-FalconMicGame $WatchFalconRoot $cache
                 $target = ''
                 $headset = ''
@@ -206,25 +229,27 @@ function Invoke-FoxVoxMicMonitor {
         if (Get-Command Close-SteamVrHeadsetProbe -ErrorAction SilentlyContinue) {
             try { Close-SteamVrHeadsetProbe } catch {}
         }
-        if ($locked) {
+        if ($locked -and $previousLocked) {
             try {
                 # The policy API needs a PID. If FoxVox closed first, restore as soon
                 # as that executable reopens, even outside the launcher. A machine
                 # shutdown leaves the journal for the next launch.
-                while ([IO.File]::Exists($route.Journal) -or $route.RefreshTries -gt 0) {
+                while ([IO.File]::Exists($route.Journal) -or [IO.File]::Exists($previousRoute.Journal) -or $route.RefreshTries -gt 0 -or $previousRoute.RefreshTries -gt 0) {
                     $fox = Get-FoxVoxMicProcess $WatchFoxExecutable
                     if ($fox) {
+                        Restore-PreviousFoxVoxJournal $route $previousRoute $fox
                         Sync-FoxVoxMicRoute $route $fox '' ''
-                        if ($route.RefreshTries -le 0) { break }
-                    } elseif (![IO.File]::Exists($route.Journal)) { break }
+                        if ($route.RefreshTries -le 0 -and $previousRoute.RefreshTries -le 0) { break }
+                    } elseif (![IO.File]::Exists($route.Journal) -and ![IO.File]::Exists($previousRoute.Journal)) { break }
                     Start-Sleep -Seconds 2
                 }
-            }
-            finally { $mutex.ReleaseMutex() }
+            } finally { $previousMutex.ReleaseMutex(); $mutex.ReleaseMutex() }
         }
+        elseif ($locked) { $mutex.ReleaseMutex() }
         if ($owner) { $owner.Dispose() }
         if ($stop) { $stop.Dispose() }
         $mutex.Dispose()
+        $previousMutex.Dispose()
     }
 }
 

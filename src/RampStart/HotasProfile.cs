@@ -39,7 +39,7 @@ namespace RampStart
         private readonly Device stick, throttle;
         private readonly string tapTime;
 
-        public HotasProfile(string root)
+        public HotasProfile(string root, string targetProfile = null)
         {
             if (string.IsNullOrWhiteSpace(root)) throw new InvalidDataException("Choose the Falcon BMS installation folder.");
             var config=Path.Combine(root,"User","Config");
@@ -60,11 +60,9 @@ namespace RampStart
                 var m=Regex.Match(line,"^(\\w+) .* \"([^\"]+)\"$");
                 if(m.Success)labels[m.Groups[1].Value]=m.Groups[2].Value;
             }
-            var target=Path.Combine(root,"Hotas","TARGET");
-            string ReadTarget(string file)=>File.Exists(file)?Regex.Replace(File.ReadAllText(file),@"//[^\r\n]*|/\*[\s\S]*?\*/",""):"";
-            script=ReadTarget(Path.Combine(target,"FalconBMS.tmc"));
-            var macroPath=Path.Combine(target,"FalconBMS.ttm");
-            macros=ReadTarget(macroPath);
+            var entry = string.IsNullOrWhiteSpace(targetProfile) ? Path.Combine(root,"Hotas","TARGET","FalconBMS.tmc") : targetProfile;
+            script = TargetSource.Read(entry);
+            macros = script + "\n" + TargetSource.Includes(entry,script,name => name.EndsWith(".ttm",StringComparison.OrdinalIgnoreCase));
             var timing=Regex.Match(string.Join("\n",new[]{"Falcon BMS.cfg","Falcon BMS User.cfg"}.Select(n=>Path.Combine(config,n)).Where(File.Exists).SelectMany(File.ReadLines)),@"(?im)^\s*set\s+g_nHotasShiftQuickPressTimeLimit\s+(\d+)",RegexOptions.RightToLeft);
             tapTime=timing.Success ? " under "+timing.Groups[1].Value+" ms" : "";
             if(stick!=null)BuildStick();
@@ -104,6 +102,10 @@ namespace RampStart
             Axes(Add(0,"Stick axes","RootGeometryContainer"),stick,0,1);
         }
         private bool Has(string pattern)=>Regex.IsMatch(script,pattern);
+        private void AddAxisDirection(HotasControl item,string axis) {
+            var direction = Regex.Match(script,@"\bMapAxis\(\s*&ViperTQS\s*,\s*"+axis+@"\s*,\s*\w+\s*,\s*AXIS_(NORMAL|REVERSED)\b");
+            if (direction.Success) item.Lines.Add("TARGET axis direction · "+direction.Groups[1].Value.ToLowerInvariant());
+        }
         private Match ThrottleLayers(string button) => Regex.Match(script,
             @"\bMapKeyIO\s*\(\s*&ViperTQS\s*,\s*"+Regex.Escape(button)+@"\s*,\s*(?<paddle>\w+(?:\s*\+\s*\w+)?)\s*,\s*(?<normal>\w+)\s*\)");
 
@@ -153,6 +155,7 @@ namespace RampStart
             Add(1,"Dogfight switch","Q_BTN7",6,7,19);
             var antenna=Add(1,"Antenna elevation knob","Q_BTN11",10);
             Axes(antenna,throttle,4);
+            AddAxisDirection(antenna,"VQ2_AXIS");
             if(Has(@"Q_BTN11,\s*SEQ\("))antenna.Lines.Add("Press · Cycle precision gain presets");
             var cursor=Add(1,"Radar cursor and press","Q_BTN12",11);
             var cursorLayers=ThrottleLayers("TQS_CURSOR_ENABLE");
@@ -164,7 +167,9 @@ namespace RampStart
                 case "PULSE+USB_PAGEUP": cursor.Lines.Add("Paddle + press · "+Label("SimRadarCursorZero")); break;
             }
             Axes(cursor,throttle,5,2);
-            Axes(Add(1,"Range knob","Q1_axis"),throttle,3);
+            var range=Add(1,"Range knob","Q1_axis");
+            Axes(range,throttle,3);
+            AddAxisDirection(range,"VQ1_AXIS");
             Axes(Add(1,"Throttle travel","Q5_axis"),throttle,6);
             Add(1,"Base / detent contacts","Q_BTN17",16,17,18);
         }

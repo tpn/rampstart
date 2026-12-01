@@ -17,6 +17,10 @@ namespace RampStart
         public string WorkingDirectory { get; set; } = "";
         public string ProcessName { get; set; } = "";
         public TargetSetup TargetProfile { get; set; }
+        public HidHideFlightSetup HidHideFlight { get; set; }
+        public bool CloseStaleLaunchers { get; set; }
+        public bool CloseTargetEditor { get; set; }
+        public string[] LegacyHelperLocks { get; set; } = Array.Empty<string>();
         public string LogitechExecutable { get; set; } = "";
         public string LogitechProfile { get; set; } = "";
         public Companion[] Companions { get; set; } = Array.Empty<Companion>();
@@ -27,7 +31,19 @@ namespace RampStart
         public string RestoreScript { get; set; } = "";
         public bool? EnableBmsTacview { get; set; }
         public bool FoxVoxVrMic { get; set; }
+        public bool FoxVoxMicFollowsTool { get; set; }
         public string FoxVoxExecutable { get; set; } = "";
+        public string RadioReference { get; set; } = "";
+    }
+
+    public sealed class HidHideFlightSetup
+    {
+        public string Executable { get; set; } = "";
+        public bool Inverse { get; set; } = true;
+        public string[] Applications { get; set; } = Array.Empty<string>();
+        public string[] Devices { get; set; } = Array.Empty<string>();
+        public string[] Products { get; set; } = Array.Empty<string>();
+        public bool IncludeMsfsStore { get; set; }
     }
 
     public sealed class TargetSetup
@@ -42,6 +58,9 @@ namespace RampStart
 
     public sealed class Companion
     {
+        public string BmsRole { get; set; } = "";
+        public bool FollowCompanionPort { get; set; }
+        public string FoxVoxShortcut { get; set; } = "";
         public string Name { get; set; } = "";
         public bool Enabled { get; set; } = true;
         public string Path { get; set; } = "";
@@ -82,13 +101,28 @@ namespace RampStart
 
         public static void Save(string id, Route route) => Save(DataDirectory, id, route);
 
+        // An import may race a pilot saving a new card. File.Move only succeeds
+        // when the destination is still unused.
+        internal static bool ImportNew(string root, string id, Route route)
+        {
+            var path = SettingsPath(root, id);
+            if (File.Exists(path)) return false;
+            var directory = Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var temporary = Path.Combine(directory.FullName, Guid.NewGuid().ToString("N") + ".tmp");
+            try {
+                File.WriteAllText(temporary, new JavaScriptSerializer().Serialize(route), Utf8);
+                try { File.Move(temporary, path); return true; }
+                catch (IOException) when (File.Exists(path)) { return false; }
+            } finally { File.Delete(temporary); }
+        }
+
         internal static void Save(string root, string id, Route route)
         {
             var json = new JavaScriptSerializer().Serialize(route);
             WriteAtomically(SettingsPath(root, id), Utf8.GetBytes(json));
         }
 
-        private static void WriteAtomically(string path, byte[] bytes)
+        internal static void WriteAtomically(string path, byte[] bytes)
         {
             var directory = Path.GetDirectoryName(path);
             Directory.CreateDirectory(directory);
@@ -102,7 +136,7 @@ namespace RampStart
             finally { File.Delete(temporary); }
         }
 
-        private static string ExtractRunner(string root)
+        internal static string ExtractRunner(string root)
         {
             const string prefix = "RampStart.Runtime.";
             var assembly = typeof(Launcher).Assembly;

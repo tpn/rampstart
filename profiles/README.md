@@ -31,7 +31,7 @@ The included exporters and lamp tests connect on this PC. TARGET's callback API 
 
 - **BMS** uses its own `FalconBMS.ttm` and `usb_keyboard.ttm` alongside the main script. The physical Warthog stick is excluded from the combined device. In BMS Launcher check which axes use the native stick, combined device and pedals on your machine. Use a compatible BMS2Target installation configured for this profile's port 2323 if you want simulator-driven lamps. Control mapping can be checked separately.
 - **DCS** uses a virtual keyboard for selected TQS gestures. The other physical button and axis bindings remain native. The TQS paddle sends F13, so the DCS modifier must match. To add lamp telemetry, copy [the Lua hook](target/DCS/RampStart-TQS-LEDs.lua) into the `Scripts\Hooks` directory of your DCS Saved Games folder. Use one lamp exporter on port 29914. Where an older copy of this hook exists, back it up and remove the duplicate before enabling this one. The hook supplies F-16, Hornet and Tomcat lamp data when the module and session allow telemetry.
-- **War Thunder** uses a separate LED-only receiver on port 29915. Start [the Python 3 bridge](target/WarThunder/telemetry_bridge.py) in a terminal with `py -3 .\profiles\target\WarThunder\telemetry_bridge.py`. Enter a test flight and try gear or airbrake. The bridge reads the game's localhost map and state endpoints on port 8111 and clears the lamps when flight state ends. Use Ctrl+C to stop the bridge and **Stop** in TARGET to end the profile.
+- **War Thunder** uses a separate receiver on port 29915. Add the [Windows PowerShell bridge](target/WarThunder/Start-TelemetryBridge.ps1) as a startup tool with **Close after flight** or use the [Python version](target/WarThunder/telemetry_bridge.py). Both read the game’s local map, gear and airbrake state. Try gear and airbrake in a test flight.
 
 ## Connect the maintenance buttons
 
@@ -42,10 +42,11 @@ In a simulator card's cockpit settings select your installed `TARGETGUI.exe` and
 | BMS | [BMS-LampTest.ps1](maintenance/BMS-LampTest.ps1) | [BMS-Restore.ps1](maintenance/BMS-Restore.ps1) |
 | DCS | [DCS-LampTest.ps1](maintenance/DCS-LampTest.ps1) | [DCS-Restore.ps1](maintenance/DCS-Restore.ps1) |
 | War Thunder | [WarThunder-LampTest.ps1](maintenance/WarThunder-LampTest.ps1) | [WarThunder-Restore.ps1](maintenance/WarThunder-Restore.ps1) |
+| MSFS 2024 | No supplied lamp test | [MSFS2024-Restore.ps1](maintenance/MSFS2024-Restore.ps1) |
 
 Each lamp test starts its corresponding shipped profile with the configured TARGET executable, waits for its listener, sends a sweep on loopback, clears the lamps and asks TARGET to close. Check the physical lamps during the sweep. If TARGET remains open, choose **STOP PROFILE** and close its window. Testing a locally modified profile requires updating the maintenance script's entry point and protocol for that profile.
 
-**Controller restore** applies only when **Suspend HidHide** is enabled on the card and the card points at the installed `HidHideCLI.exe`. If a previous transition left a journal in `%LOCALAPPDATA%\RampStart\target-hidhide-restore.json`, the action restores its saved on/off state, verifies it with the CLI and removes the journal. The lamp test uses the same opt-in transition. The application and device lists remain the pilot's own configuration.
+**Controller restore** reads the local recovery journal. Cloak-only transitions restore the saved switch. Full flight policies restore inverse mode and the device and application lists too. Close TARGET and the simulator before restoring. A clean session has no pending journal.
 
 You can also run the configured card action through the coordinator in a source checkout. Selecting `Restore` in place of `LampTest` uses the same route and session lock.
 
@@ -55,6 +56,8 @@ powershell.exe -NoProfile -File .\runtime\Start-FlightSession.ps1 -Simulator DCS
 ```
 
 ## TrackIR and legacy Cougar
+
+To recreate the reference cockpit’s custom F-16 or Tornado settings, run the [TrackIR profile generator](trackir/New-LocalTrackIRProfile.ps1) with `-Preset F-16` or `-Preset Tornado`. It builds the new file from your installed factory Default. [Pilot guide and local reference library](../docs/pilot/Controls.md)
 
 Close TrackIR and copy `RampStart Cockpit.xml` into your TrackIR 5 user `Profiles` folder, normally `%APPDATA%\NaturalPoint\TrackIR 5\Profiles`. Restart TrackIR, select **RampStart Cockpit** in the profile list, and assign it to the simulator in **Titles** if desired. Check F12 centering and F9 pause in the head preview.
 

@@ -57,12 +57,17 @@
         </Style>
     </Window.Resources>
     <DockPanel>
-      <Border DockPanel.Dock="Left" Width="190" Background="#15232E" Padding="16,21,14,12">
+      <Border DockPanel.Dock="Left" Width="212" Background="#15232E" Padding="16,21,14,12">
         <DockPanel>
           <TextBlock Text="RampStart" DockPanel.Dock="Top" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,22"/>
-          <Button Content="Session logs" DockPanel.Dock="Bottom" Click="LogsClick"/>
+          <StackPanel DockPanel.Dock="Bottom">
+            <Button Content="Session logs" Click="LogsClick"/>
+            <TextBlock x:Name="BuildText" Foreground="#AABBC7" Margin="4,10,0,0"/>
+            <Button x:Name="RelaunchButton" Content="Relaunch updated app" Visibility="Collapsed" Click="RelaunchClick"/>
+          </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
             <Button Content="Your hangar" Click="HangarClick" Margin="0,0,0,8"/>
+            <Button x:Name="ImportButton" Content="Import existing cockpit" Click="ImportClick" Margin="0,0,0,8"/>
             <Button Content="Falcon BMS tools" Click="FalconToolsClick" Margin="0,0,0,8"/>
             <Button Content="Control library" Click="LibraryClick" Margin="0,0,0,8"/>
             <Button Content="G13 layouts" Click="LayoutsClick" Margin="0,0,0,8"/>
