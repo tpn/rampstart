@@ -1,15 +1,35 @@
 # Adapt RampStart to a cockpit
 
-Start with one simulator the pilot can already launch by hand. The first milestone is a button that opens it with the pilot's existing bindings and releases the session when they exit. Add one optional tool or controller integration at a time once that works.
+Plan for the pilot's whole cockpit, then implement one simulator at a time. The pilot starts a local agent session in the cloned repository, enables Plan mode, and pastes the [first-session prompt](README.md#start-here-with-your-agent).
 
-## A prompt for your first session
+## Plan the whole cockpit
 
-> Read AGENTS.md. Help me set up RampStart for [simulator, edition and storefront]. I normally open it with [shortcut or executable]. My controls are [devices], and I use [native inputs, TARGET, HidHide, or other tools]. Build and self-test the launcher, then trace my first route. Use fake processes to test any code changes before we try my simulator.
+1. **Inventory the PC together.** Read the repository and use read-only discovery on the Windows PC. Start with the pilot's usual shortcuts, game libraries, simulator user folders and connected devices. Ask about custom library locations, other editions, disconnected gear, VR, and tools launched by hand. If the agent can see only the checkout, ask the pilot to share the relevant paths or device names.
+2. **Show one row per simulator.** Include the edition/store, known-working launch command, final game process, user bindings folder, physical and virtual devices, and companion apps. Ask which bindings to keep, which tools own a virtual controller or hide a physical one, and which helpers should stay open after exit. Mark inferred paths and missing answers. Have the pilot correct the inventory and choose the first simulator.
+3. **Return the proposed plan in chat.** Identify the settings the released app already supports and any code changes needed for other simulators or devices. The stock cards are Falcon BMS, DCS World, War Thunder and MSFS 2024. For each proposed change, name the affected files or settings, the backup and restore steps, and how to test it. Keep machine paths and device IDs local.
+4. **Wait for the pilot to approve the plan.** Defer downloads, builds, profile imports, controller changes and launches until then. Start implementation with the selected simulator's usual launch target and existing bindings. Use a self-test, fake helpers and the card's **Check** before asking the pilot to try a flight. Confirm any change to installed bindings or controller visibility, and verify the original state on exit.
+
+## Run the Windows release
+
+For a settings or profile setup, use the prebuilt launcher. This path works on Windows 10 or 11 with .NET Framework 4.8 and Windows PowerShell 5.1. It requires no Visual Studio, SDK, targeting pack, GitHub account or GitHub CLI.
+
+After plan approval, run these lines in the same PowerShell session at the **clone root**.
+
+```powershell
+$launcher = & .\tools\Get-RampStartRelease.ps1 -ErrorAction Stop
+$test = Start-Process -FilePath $launcher -ArgumentList '--self-test' -Wait -PassThru
+if ($test.ExitCode -ne 0) { throw "RampStart self-test failed ($($test.ExitCode))." }
+$launcher
+```
+
+The helper reads the application version from the project and downloads **RampStart-windows.zip** and **SHA256SUMS.txt** from its GitHub release tag. It checks the ZIP's SHA256 before extracting the complete package to the checkout's ignored `local\releases\v<version>\` folder. It returns the full path to `RampStart.exe` and reuses that installation on later runs. The self-test checks the bundled artwork, G13 layouts and coordinator against a disposable route. [Download helper](tools/Get-RampStartRelease.ps1) · [Release assets](https://github.com/tpn/rampstart/releases)
+
+If the checkout's version has no published binary, use a published tag's full ZIP for the supported features and report that version to the pilot. Keep working from the clone and keep each executable beside its matching profiles and guides. A change to WPF code or an embedded coordinator script needs a source build with the .NET SDK and .NET Framework 4.8 targeting pack. [Build from source](README.md#build-from-source)
 
 ## Configure before changing code
 
 1. Record the pilot's known-working launch target, arguments, working directory, and final process name. Distinguish the simulator install folder from its user configuration folder. For example, DCS stores per-user controls in its active Saved Games tree. Keep the local paths and device identifiers in the pilot's settings.
-2. Follow the [build and self-test instructions](README.md#build-from-source). The executable self-test verifies the embedded artwork and the real coordinator's file check against a disposable route. It requires neither a simulator nor connected hardware.
+2. Run the self-test for the executable you will use. For a release installation, open the path returned above. For a source build, open `dist\RampStart.exe`.
 3. Use **Set up** on the chosen card. A standalone DCS install with a native stick, for example, only needs the pilot's DCS executable. Select **Save**, then **Check**. Use a confirmed final process name for a launcher that hands off to the game. Windows shortcut routes require that name. Direct executable routes can use their own process lifetime.
 4. Try the native route with the pilot. Check an axis and a button in the simulator's input screen, then exit and verify a second session can start. Establish this baseline before enabling hardware integrations.
 
@@ -66,5 +86,11 @@ powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 powershell.exe -NoProfile -File .\tests\Test-Profiles.ps1
 powershell.exe -NoProfile -File .\tests\Test-SimulatorInputs.ps1
 powershell.exe -NoProfile -File .\tests\Test-Maintenance.ps1
-powershell.exe -NoProfile -File .\tests\Test-HotasViewer.ps1
+```
+
+The HOTAS viewer test loads the executable. For a release, use its matching test script and the `$launcher` path from the download step. For a source build, run `.\tests\Test-HotasViewer.ps1` after building.
+
+```powershell
+$viewerTest = Join-Path (Split-Path $launcher -Parent) 'tests\Test-HotasViewer.ps1'
+powershell.exe -NoProfile -File $viewerTest -AssemblyPath $launcher
 ```

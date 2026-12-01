@@ -1,6 +1,38 @@
 # RampStart
 
-A Windows flight sim launcher you can adapt to your own cockpit. Start with the executable or shortcut you already use. Add a Logitech G13 layout, a TARGET profile, a lamp bridge, and the tools you want for each simulator. RampStart checks the selected files, starts the tools in order, and follows the game until you exit.
+A Windows flight sim launcher you adapt to your own cockpit with a coding agent. Each simulator card can start the game you already fly, load its controller profile and open the companion tools you use with it.
+
+## Start here with your agent
+
+1. **Clone RampStart on your flight sim PC.** Run these commands in PowerShell from the folder where you keep projects.
+
+   ```powershell
+   git clone https://github.com/tpn/rampstart.git
+   cd rampstart
+   ```
+
+2. **Open the cloned `rampstart` folder in your agent and turn on Plan mode.** Use a local session so the agent can inspect the installs you point it to. Choose a frontier reasoning model available in your app. In the **ChatGPT desktop app**, use Codex and enter `/plan`. In **Claude Desktop**, open the Code tab and select **Plan**. In **Google Antigravity**, use `/plan`. [ChatGPT guide](https://learn.chatgpt.com/docs/prompting) · [Claude Desktop guide](https://code.claude.com/docs/en/desktop) · [Antigravity guide](https://antigravity.google/docs/plan)
+
+   **Paste this as your first prompt.**
+
+   ```text
+   Read AGENTS.md and plan a RampStart setup for every flight sim and peripheral
+   I use on this Windows PC. Start with read-only discovery. Ask where to look
+   for other installs and about gear that is unplugged or used only in VR.
+
+   Show me one row per sim. Ask me to confirm its edition/store, how I launch
+   it, where my working bindings live, and which devices and apps I use with it.
+   Ask about native vs. virtual controllers, TARGET, Logitech software, HidHide,
+   head tracking, and which helpers should start or close with each game.
+
+   Let me correct the inventory and choose the first sim to try. Show what we
+   can configure with the released launcher, what needs code, and what is still
+   unknown. Plan a backup, a test with fake helpers, a first flight using my
+   existing bindings, and how to undo each change. If I lack build tools, use
+   the Windows release. Wait for me to approve the plan before making changes.
+   ```
+
+3. **Review the plan and start with one working simulator.** Once you approve, your agent can run `.\tools\Get-RampStartRelease.ps1` and self-test the launcher. **You can do this without Visual Studio.** The helper downloads the matching release ZIP, verifies its SHA256 checksum, and extracts the executable, profiles and guides together. [Agent instructions and commands](AGENTS.md#run-the-windows-release) · [GitHub Releases](https://github.com/tpn/rampstart/releases/latest)
 
 <a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="900" alt="Public RampStart hangar with example configured startup tools, per-simulator cockpit settings, and navigation"></a>
 
@@ -14,7 +46,7 @@ The launcher that RampStart grew out of runs a Warthog stick, Viper TQS, dual MF
 
 ## Set up your first simulator
 
-1. Download **RampStart-windows.zip** from the [latest release](https://github.com/tpn/rampstart/releases/latest), extract it, and open `RampStart.exe`. You'll need Windows 10 or 11, .NET Framework 4.8, and Windows PowerShell 5.1.
+1. Open `RampStart.exe` from the folder your agent prepared. For manual setup, download **RampStart-windows.zip** from the [latest release](https://github.com/tpn/rampstart/releases/latest) and extract the whole ZIP first. You'll need Windows 10 or 11, .NET Framework 4.8, and Windows PowerShell 5.1.
 2. Choose **Set up** on a simulator card. Browse to the local `.exe` or Windows `.lnk` you normally open. If you already use a trusted PowerShell session helper, select its `.ps1` instead. Executables and scripts can take arguments and a working directory. A shortcut supplies its own.
 3. If the target hands off to a different process, enter the game's name from Task Manager's **Details** tab. This is required for shortcuts. For a game executable you launch directly, leave the field empty to follow that executable.
 4. **Save**, then **Check**. A successful check verifies the saved file locations and settings. Choose **Launch** when you're ready to fly. RampStart allows one launch at a time and leaves the session running if you close its window.
@@ -35,7 +67,7 @@ The Windows executable is unsigned. To verify the downloaded ZIP, run `Get-FileH
 - **Cockpit** selects TARGET, the G13 software and layout, local simulator bindings, and maintenance scripts. **Tools** sets the startup order, arguments, readiness port, and which newly started helpers to close. [Cockpit setup and route settings](docs/COCKPIT.md)
 - **Control library** opens the setup guides. **G13 layouts** shows three banks from an included or local LGS export. **BMS HOTAS** and **DCS HOTAS** read local bindings and can highlight controls on models installed with TARGET. [Controller profiles and import instructions](profiles/README.md)
 - The reference pack includes G13 XML, TARGET scripts for BMS, DCS and War Thunder, telemetry companions, simulator bindings, a TrackIR profile and a Cougar example. [Simulator input staging](profiles/simulator-input/README.md)
-- To have a coding agent customize the launcher, start with its discovery prompt, source map and hardware-free checks. [AGENTS.md](AGENTS.md)
+- The agent guide maps launcher features to their source files and lists the hardware-free checks for each integration. [AGENTS.md](AGENTS.md)
 
 The four aircraft illustrations and application icon were generated for this project. Simulator names identify the software each card can launch.
 
