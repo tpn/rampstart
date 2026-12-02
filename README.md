@@ -2,6 +2,10 @@
 
 A Windows flight sim launcher you adapt to your own cockpit with a coding agent. Each simulator card can start the game you already fly, load its controller profile and open the companion tools you use with it.
 
+**[Start here with your agent](#start-here-with-your-agent)** to configure your own cockpit. [Explore the cockpit views](#a-configured-cockpit) to see what you can build.
+
+<a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="960" alt="RampStart 0.5.0 hangar with Falcon BMS, DCS World, War Thunder and Flight Simulator 2024. The Falcon card shows six saved startup choices."></a>
+
 ## Start here with your agent
 
 1. **Clone RampStart on your flight sim PC.** Run these commands in PowerShell from the folder where you keep projects.
@@ -34,7 +38,7 @@ A Windows flight sim launcher you adapt to your own cockpit with a coding agent.
 
 3. **Review the plan and start with one working simulator.** Once you approve, your agent can run `.\tools\Get-RampStartRelease.ps1` and self-test the launcher. **You can do this without Visual Studio.** The helper downloads the matching release ZIP, verifies its SHA256 checksum, and extracts the executable, profiles and guides together. [Agent instructions and commands](AGENTS.md#run-the-windows-release) · [GitHub Releases](https://github.com/tpn/rampstart/releases/latest)
 
-**To reproduce the cockpit shown below**, run the preview from the clone or the extracted Windows release. It discovers installed games and tools, reports missing paths, and shows what it would save. Run it again with `-Apply` to add the four reference cards and the offline pilot library. Existing cards keep their startup choices.
+**To reproduce the cockpit shown above**, run the preview from the clone or the extracted Windows release. It discovers installed games and tools, reports missing paths, and shows what it would save. Run it again with `-Apply` to add the four reference cards and the offline pilot library. Existing cards keep their startup choices.
 
 ```powershell
 .\Restore-Cockpit.ps1
@@ -43,18 +47,29 @@ A Windows flight sim launcher you adapt to your own cockpit with a coding agent.
 
 The [reference cockpit](cockpits/reference/README.md) includes the card definitions, printable G13 layouts, and instructions for reconnecting your FoxVox library. The restore works on a PC that has never run the original launcher.
 
-
 ## A configured cockpit
 
-This RampStart hangar shows the reference Warthog stick, Viper TQS, dual MFDs, G13, TrackIR and pedals. Click a configured aircraft card to launch it. The Falcon overlay saves six startup choices for the next flight. The three lights buttons and **Restore controllers** work directly from the hangar. Select the image to inspect the 4101 × 2924 screenshot.
+The hangar above launches four simulators with a Warthog stick, Viper TQS, dual MFDs, Logitech G13, TrackIR and pedals. Its Falcon checkboxes control which helpers start on the next flight. Select any screenshot to open the full-resolution PNG.
 
-<a href="docs/hangar.png?raw=1"><img src="docs/hangar.png" width="900" alt="Configured reference launcher with Falcon startup choices, four simulators, lamp tests, and controller recovery"></a>
+### Falcon BMS tools
 
-[See the G13 keypad, HOTAS bindings and BMS mission tools in the screenshot gallery.](docs/showcase/README.md)
+Open BMS Companion’s mission dashboard on a tablet, launch a briefing tool or pull up your FoxVox radio reference. The dashboard below uses sample installation paths and a demonstration tablet address.
 
-**Falcon BMS tools** in RampStart finds locally installed mission apps and your FoxVox shortcut. From the dashboard you can open the tablet interface, check which tools are running, refresh kneeboards and open your own radio reference.
+<a href="docs/mission-tools.png?raw=1"><img src="docs/mission-tools.png" width="960" alt="Falcon BMS tools selected in the sidebar, with a tablet connection address and cards for Companion, BMS Cards, Tactical Vector and HTML Briefing."></a>
 
-<a href="docs/mission-tools.png?raw=1"><img src="docs/mission-tools.png" width="900" alt="Embedded Falcon dashboard showing tablet access, four mission tools, status and application actions"></a>
+### Logitech G13 layouts
+
+Select a simulator and a bank to see what each key does in its physical position. This is the DCS F-16C’s M2 systems bank. The thumb controls sit below the main keypad, in the same arrangement used on the printable sheets.
+
+<a href="docs/readme/g13-layout.png?raw=1"><img src="docs/readme/g13-layout.png" width="900" alt="DCS F-16C M2 bank showing the Logitech G13 key assignments, directional thumb controls and color legend."></a>
+
+### HOTAS bindings
+
+The DCS viewer reads bindings for the aircraft you select. In this detail from the F/A-18C Hornet’s Viper throttle, rolling the wheel forward moves the heading setting right. Holding the throttle paddle changes the same input to TrackIR center.
+
+<a href="docs/readme/dcs-hotas.png?raw=1"><img src="docs/readme/dcs-hotas.png" width="575" alt="Hornet throttle binding list with Wheel forward selected, showing its normal action and its TrackIR action with TQS Paddle Shift."></a>
+
+[Compare these views with the original Flight Sim Launcher.](docs/showcase/README.md)
 
 ### Moving an existing Flight Sim Launcher cockpit
 
@@ -75,6 +90,15 @@ Choose **Settings → Hangar & utilities → Import existing cockpit** to previe
 | Microsoft Flight Simulator 2024 | Choose a working Windows shortcut and enter `FlightSimulator2024.exe` as the game process. |
 
 For Steam desktop shortcuts ending in `.url`, use the `steam.exe` method above. For a storefront handoff, the coordinator waits up to five minutes for the configured game process. An existing supported simulator or another RampStart session blocks a second launch.
+
+<details>
+<summary>See the DCS World setup form for Steam</summary>
+
+The launch target and working directory point to Steam. The arguments start DCS, and the game process field tells RampStart to follow `DCS.exe` for the session.
+
+<a href="docs/readme/dcs-setup.png?raw=1"><img src="docs/readme/dcs-setup.png" width="820" alt="DCS World setup form with steam.exe, launch arguments -applaunch 223750, the Steam working directory and DCS.exe as the game process."></a>
+
+</details>
 
 The Windows executable is unsigned. To verify the downloaded ZIP, run `Get-FileHash .\RampStart-windows.zip -Algorithm SHA256` and compare the result with `SHA256SUMS.txt` on the release page.
 
