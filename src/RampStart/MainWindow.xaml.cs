@@ -30,6 +30,9 @@ namespace RampStart
         };
         private SimulatorCard editing;
         private SimulatorCard active;
+        private string activeAction;
+        private bool stoppingCockpit;
+        private bool interruptedLaunch;
         private Route editingRoute;
         private readonly Dictionary<string,Window> viewers = new Dictionary<string,Window>();
         private BmsDashboardPage dashboard;
@@ -316,7 +319,7 @@ namespace RampStart
                 StatusPanel.Visibility = Visibility.Collapsed;
             PageTitle.Text = card.Title;
             PageHelp.Text = "Choose the executable, Windows shortcut or trusted session script you use to launch.";
-            Preflight.Visibility = SimulatorCount.Visibility = RestoreButton.Visibility = Visibility.Collapsed;
+            Preflight.Visibility = SimulatorCount.Visibility = RecoveryActions.Visibility = Visibility.Collapsed;
             Hangar.Visibility = Visibility.Collapsed;
             SetupPage.Visibility = Visibility.Visible;
             SetupPage.ScrollToTop();
@@ -424,16 +427,18 @@ namespace RampStart
             Hangar.Visibility = Visibility.Visible;
             PageTitle.Text = "Where are we flying?";
             PageHelp.Text = HangarHelp;
-            Preflight.Visibility = SimulatorCount.Visibility = RestoreButton.Visibility = Visibility.Visible;
+            Preflight.Visibility = SimulatorCount.Visibility = RecoveryActions.Visibility = Visibility.Visible;
             StatusPanel.Visibility = Visibility.Visible;
             Cards.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         }
 
         private async Task RunAsync(SimulatorCard card, string action)
         {
-            if (active != null)
+            if (active != null || stoppingCockpit)
                 return;
             active = card;
+            activeAction = action;
+            interruptedLaunch = false;
             RefreshActions();
             bool checking = action == "Check";
             string starting = checking ? "Checking " + card.Title + "…" : action == "LampTest" ? "Lamp test running · " + card.Id
@@ -443,16 +448,19 @@ namespace RampStart
             try
             {
                 string result = await Launcher.RunAsync(card.Id, action);
-                ShowCompletedAction(card.Title, action, result);
+                if (!interruptedLaunch) ShowCompletedAction(card.Title, action, result);
             }
             catch (Exception ex)
             {
-                ShowStatus(action + " failed for " + card.Title + ".", ex.Message, RecoveryPending() ? RecoveryHelp : "");
-                DetailsPanel.IsExpanded = true;
+                if (!interruptedLaunch) {
+                    ShowStatus(action + " failed for " + card.Title + ".", ex.Message, RecoveryPending() ? RecoveryHelp : "");
+                    DetailsPanel.IsExpanded = true;
+                }
             }
             finally
             {
                 active = null;
+                activeAction = null;
                 RefreshActions();
             }
         }
@@ -468,6 +476,8 @@ namespace RampStart
 
         private void RefreshActions()
         {
+            HangarInterface.IsEnabled = !stoppingCockpit;
+            StopCockpitButton.IsEnabled = !stoppingCockpit && (active == null || activeAction == "Launch");
             foreach (var card in cards)
                 card.UpdateAvailability(active);
             BmsLights.IsEnabled = active == null && cards[0].HasLampTest;

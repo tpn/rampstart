@@ -24,6 +24,27 @@ try {
     try {
         $emptyCard = $type.GetField('cards',$flags).GetValue($fresh)[0]
         Assert (!$emptyCard.CanChoosePlanner -and !(Test-Path (RoutePath 'BMS'))) 'An unconfigured Falcon card exposed the planner or created a route.'
+        $stop = $fresh.FindName('StopCockpitButton')
+        Assert ($stop.IsEnabled -and $stop.Content -match 'Stop cockpit apps') 'A fresh hangar must offer a cockpit process scan.'
+        $type.GetField('active',$flags).SetValue($fresh, $emptyCard)
+        $refresh = $type.GetMethod('RefreshActions',$flags)
+        foreach ($action in 'Launch','LampTest','Restore','Check') {
+            $type.GetField('activeAction',$flags).SetValue($fresh, $action)
+            $refresh.Invoke($fresh, @())
+            Assert ($stop.IsEnabled -eq ($action -eq 'Launch')) "Unexpected stop availability during $action."
+        }
+        $type.GetField('stoppingCockpit',$flags).SetValue($fresh, $true)
+        $type.GetField('activeAction',$flags).SetValue($fresh, 'Launch')
+        $refresh.Invoke($fresh, @())
+        Assert (!$stop.IsEnabled -and !$fresh.FindName('HangarInterface').IsEnabled) 'A second action could overlap the cockpit stop.'
+        $argsList = [object[]]::new(1)
+        $argsList[0] = [string[]]@('Fixture app (PID 42) — simulator')
+        $dialog = $asm.GetType('RampStart.StopCockpitDialog').GetConstructors($flags)[0].Invoke($argsList)
+        try {
+            $buttons = @($dialog.Content.Children | Where-Object { $_ -is [Windows.Controls.StackPanel] })[0].Children
+            Assert ($buttons[0].IsCancel -and $buttons[0].IsDefault -and !$buttons[1].IsDefault) 'The cockpit stop confirmation must default to Cancel.'
+            Assert (@($dialog.Content.Children | Where-Object { $_ -is [Windows.Controls.TextBox] })[0].Text -match 'Fixture app \(PID 42\)') 'The cockpit stop confirmation omitted the reviewed identities.'
+        } finally { $dialog.Close() }
     } finally { $fresh.Close() }
     $old = Join-Path $scratch 'Falcon BMS'
     $new = Join-Path $scratch 'Moved Simulator'

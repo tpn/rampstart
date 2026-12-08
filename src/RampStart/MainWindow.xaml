@@ -87,7 +87,7 @@
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
  </Window.Resources>
- <Grid>
+ <Grid x:Name="HangarInterface">
   <Grid.ColumnDefinitions><ColumnDefinition Width="212"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Border Background="#0F1724" BorderBrush="#202C3E" BorderThickness="0,0,1,0">
    <DockPanel Margin="20,30,18,22">
@@ -215,7 +215,10 @@
       <TextBox x:Name="OutputText" MaxHeight="90" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
      </Expander>
     </StackPanel>
-    <Button Grid.Column="1" x:Name="RestoreButton" Content="Restore controllers" Click="RestoreClick" Background="Transparent" FontSize="11" Padding="10,6" ToolTip="Restore saved controller visibility after an interrupted session"/>
+    <StackPanel Grid.Column="1" x:Name="RecoveryActions" Orientation="Horizontal" VerticalAlignment="Top">
+     <Button x:Name="StopCockpitButton" Content="Stop cockpit apps…" Click="StopCockpitClick" Background="Transparent" FontSize="11" Padding="10,6" Margin="0,0,6,0" ToolTip="Find running simulator and cockpit apps, including hidden ones"/>
+     <Button x:Name="RestoreButton" Content="Restore controllers" Click="RestoreClick" Background="Transparent" FontSize="11" Padding="10,6" ToolTip="Restore saved controller visibility after an interrupted session"/>
+    </StackPanel>
    </Grid>
   </Grid>
   <ContentControl x:Name="BmsToolsHost" Grid.Column="1" Visibility="Collapsed"/>

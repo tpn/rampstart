@@ -12,6 +12,7 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.Management" />
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xml.Linq" />
@@ -37,5 +38,6 @@
     <EmbeddedResource Include="..\..\runtime\BmsTools.ps1" LogicalName="RampStart.Runtime.BmsTools.ps1" />
     <EmbeddedResource Include="..\..\runtime\BmsPlanner.ps1" LogicalName="RampStart.Runtime.BmsPlanner.ps1" />
     <EmbeddedResource Include="..\..\runtime\TargetGuiWindow.cs" LogicalName="RampStart.Runtime.TargetGuiWindow.cs" />
+    <Compile Include="..\..\runtime\TargetGuiWindow.cs" Link="TargetGuiWindow.cs" />
   </ItemGroup>
 </Project>

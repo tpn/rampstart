@@ -8,6 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([Console]::IsOutputRedirected) { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) }
+$stockGames = @('Falcon BMS', 'DCS', 'aces', 'FlightSimulator2024')
+$bmsLauncherNames = @('FalconBMS.Launcher', 'FalconBMS_Alternative_Launcher')
 
 function Get-RouteString($Route, [string]$Name) {
     $field = $Route.PSObject.Properties[$Name]
@@ -20,6 +22,12 @@ function Test-ProcessRunning([string]$Name) {
     $matchesByName = @(Get-Process -Name $Name -ErrorAction SilentlyContinue)
     try { return $matchesByName.Length -gt 0 }
     finally { foreach ($process in $matchesByName) { $process.Dispose() } }
+}
+
+function Assert-FlightContinuing {
+    if ($stopFlight -and $stopFlight.WaitOne(0)) {
+        throw [OperationCanceledException]::new('Cockpit recovery requested.')
+    }
 }
 
 function Get-Boolean($Spec, [string]$Field, [bool]$Default) {
@@ -125,6 +133,7 @@ function Get-Helpers($Route, [string]$Simulator, $TacticalTool) {
 }
 
 function Start-LocalApp($Spec) {
+    Assert-FlightContinuing
     if ($Spec.BmsRole -eq 'Control') { return Start-BmsControlProcess $Spec }
     $start = [Diagnostics.ProcessStartInfo]::new($Spec.Path)
     # A persistent storefront or companion must not inherit the UI's output pipes.
@@ -194,6 +203,7 @@ function Start-Helper($Spec, $Started, $Transition) {
         $clock = [Diagnostics.Stopwatch]::StartNew()
         if ($Spec.Kind -eq 'TARGET' -and -not $Spec.ReadyPort) { Start-Sleep -Seconds 1 }
         while ($true) {
+            Assert-FlightContinuing
             if ($process.HasExited) {
                 if ($Spec.Kind -eq 'TARGET' -or $Spec.ReadyPort -or $Spec.BmsRole -eq 'Control' -or $process.ExitCode -ne 0) {
                     throw "$($Spec.Label) exited with code $($process.ExitCode) before startup completed."
@@ -254,8 +264,22 @@ function Close-Helpers($Started, $Transition, $Route) {
 }
 
 function Assert-NoGame([string]$Expected) {
-    foreach ($name in (@('Falcon BMS', 'DCS', 'aces', 'FlightSimulator2024', $Expected) | Where-Object { $_ } | Select-Object -Unique)) {
+    foreach ($name in (($stockGames + $Expected) | Where-Object { $_ } | Select-Object -Unique)) {
         if (Test-ProcessRunning $name) { throw "Close the running process '$name' before starting a session." }
+    }
+}
+
+function Wait-RecoveryFlightExit($Starter, [string]$Extension, [string]$Game) {
+    # A blocking wrapper may still be writing settings or starting its game.
+    # Keep controller ownership until it and any remaining game have exited.
+    if ($Extension -eq '.ps1' -and $Starter) { $Starter.WaitForExit() }
+    $watch = ($stockGames + $bmsLauncherNames + $Game) | Where-Object { $_ } | Select-Object -Unique
+    $quiet = [Diagnostics.Stopwatch]::StartNew()
+    while ($quiet.Elapsed.TotalSeconds -lt 2) {
+        foreach ($name in $watch) {
+            if (Test-ProcessRunning $name) { $quiet.Restart(); break }
+        }
+        Start-Sleep -Milliseconds 250
     }
 }
 
@@ -324,7 +348,7 @@ function Get-BmsLauncherName([string]$Target) {
     }
     if ([IO.Path]::GetExtension($Target) -eq '.exe') {
         $name = [IO.Path]::GetFileNameWithoutExtension($Target)
-        if ($name -in 'FalconBMS.Launcher','FalconBMS_Alternative_Launcher') { return $name }
+        if ($name -in $bmsLauncherNames) { return $name }
     }
 }
 
@@ -452,11 +476,24 @@ $hardwareMutex = $null
 $hardwareLocked = $false
 $legacyLocks = $null
 $starter = $null
+$launchIssued = $false
+$stopFlight = $null
+$activeLaunch = $null
 $started = [Collections.Generic.List[object]]::new()
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (-not $locked) { throw 'Another RampStart session is already running.' }
-    if ($closeStale -and $expected -in 'FalconBMS.Launcher','FalconBMS_Alternative_Launcher') { $expected = 'Falcon BMS' }
+    if ($Action -eq 'Launch') {
+        # The hangar can reopen after launch. Publish a fresh event for this flight;
+        # an old preview can hold its event open without affecting the next flight.
+        $id = [guid]::NewGuid()
+        $discovery = 'Local\RampStart.ActiveLaunch'
+        $stopFlight = [Threading.EventWaitHandle]::new($false, 'ManualReset', ($discovery + '.' + $id.ToString('N')))
+        $activeLaunch = [IO.MemoryMappedFiles.MemoryMappedFile]::CreateOrOpen($discovery, 16)
+        $view = $activeLaunch.CreateViewStream(0, 16)
+        try { $view.Write($id.ToByteArray(), 0, 16) } finally { $view.Dispose() }
+    }
+    if ($closeStale -and $expected -in $bmsLauncherNames) { $expected = 'Falcon BMS' }
     Assert-NoGame $expected
     $hardwareMutex = [Threading.Mutex]::new($false,'Local\RampStart.TargetMaintenance')
     try { $hardwareLocked = $hardwareMutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $hardwareLocked=$true }
@@ -468,7 +505,7 @@ try {
         if (($closeStale -or $transition.Cli -or $route.TargetProfile) -and (Test-ProcessRunning 'TARGETScriptEditor') -and !($closeStale -and $closeEditor)) {
             throw 'Close the existing TARGET editor first or explicitly enable closing the editor when switching.'
         }
-        foreach ($launcherName in 'FalconBMS.Launcher','FalconBMS_Alternative_Launcher') {
+        foreach ($launcherName in $bmsLauncherNames) {
             if (Test-ProcessRunning $launcherName) {
                 if (!$closeStale) { throw 'Close BMS Launcher before changing its controller session.' }
                 Close-StaleFlightApp $launcherName $expected
@@ -476,7 +513,8 @@ try {
             }
         }
     }
-    $legacyLocks = Enter-LegacyFlightLocks $legacyNames $closingPrevious { Assert-NoGame $expected }
+    $legacyLocks = Enter-LegacyFlightLocks $legacyNames $closingPrevious { Assert-FlightContinuing; Assert-NoGame $expected }
+    Assert-FlightContinuing
     Assert-NoGame $expected
     if ($Simulator -eq 'BMS' -and $Action -eq 'Launch' -and ($tacticalTool -or [IO.File]::Exists($plannerJournal))) {
         . (Get-FeatureScript 'BmsPlanner.ps1')
@@ -547,7 +585,11 @@ try {
         }
     }
     if ($transition.Policy -and !$route.TargetProfile) { Enable-HidHideFlight $transition.State $transition.Policy }
-    foreach ($helper in $helpers) { Start-Helper $helper $started $transition }
+    foreach ($helper in $helpers) {
+        Assert-FlightContinuing
+        Start-Helper $helper $started $transition
+    }
+    Assert-FlightContinuing
     if ($helpers.Count) { Assert-NoGame $expected }
     if ($tacticalTool) {
         # The bridge is ready even when reused from the tray. Protect PRINT before opening BMS.
@@ -569,6 +611,7 @@ try {
         Exit-LegacyFlightLocks $legacyLocks
     }
     $starter = Start-LocalApp $primary
+    $launchIssued = $true
     # BMS Launcher V3 saves bindings on exit. Preserve TARGET for both processes,
     # even when the pilot closes one first or spends time editing a profile.
     if ($bmsLauncher) {
@@ -578,6 +621,7 @@ try {
         else {
             $clock = [Diagnostics.Stopwatch]::StartNew()
             while (-not (Test-ProcessRunning $bmsLauncher) -and -not (Test-ProcessRunning $finalGame)) {
+                Assert-FlightContinuing
                 if ($clock.Elapsed.TotalMinutes -ge 5) { throw 'Timed out waiting for BMS Launcher to open.' }
                 Start-Sleep -Milliseconds 250
             }
@@ -601,6 +645,7 @@ try {
         # Shell activation can return no process or an existing store client. Follow the game by name.
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while (-not (Test-ProcessRunning $game)) {
+            Assert-FlightContinuing
             if ($starter -and $extension -ne '.lnk' -and $starter.HasExited -and $starter.ExitCode -ne 0) {
                 throw "The starter exited with code $($starter.ExitCode) before '$game' appeared."
             }
@@ -616,13 +661,20 @@ try {
         if (Test-ProcessRunning $game) { $quiet.Restart() }
         Start-Sleep -Milliseconds 250
     }
+} catch [OperationCanceledException] {
+    if (!$stopFlight -or !$stopFlight.WaitOne(0)) { throw }
+    Write-Output 'Cockpit recovery requested. Ending the flight session.'
 } finally {
     try {
         try {
-            try { if ($protectPlanner -and [IO.File]::Exists($plannerJournal)) { Restore-BmsPlannerProtection -JournalPath $plannerJournal } }
-            finally { if ($mic) { Stop-FoxVoxMicMonitor $mic } }
+            if ($launchIssued -and $stopFlight.WaitOne(0)) { Wait-RecoveryFlightExit $starter $extension $game }
+        } finally {
+            try {
+                try { if ($protectPlanner -and [IO.File]::Exists($plannerJournal)) { Restore-BmsPlannerProtection -JournalPath $plannerJournal } }
+                finally { if ($mic) { Stop-FoxVoxMicMonitor $mic } }
+            }
+            finally { Close-Helpers $started $transition $route }
         }
-        finally { Close-Helpers $started $transition $route }
     }
     finally {
         if ($null -ne $starter) { $starter.Dispose() }
@@ -631,5 +683,7 @@ try {
         if ($hardwareMutex) { $hardwareMutex.Dispose() }
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
+        if ($activeLaunch) { $activeLaunch.Dispose() }
+        if ($stopFlight) { $stopFlight.Dispose() }
     }
 }

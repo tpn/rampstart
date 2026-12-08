@@ -40,12 +40,12 @@ try {
     $localFolder = Join-Path $env:LOCALAPPDATA 'RampStart'
     [IO.Directory]::CreateDirectory($settingsFolder) | Out-Null
     [IO.Directory]::CreateDirectory($localFolder) | Out-Null
-    # Isolate the coordinator and legacy-helper locks from any real flight in progress.
+    # Keep the fixture's locks and active-launch discovery separate from a real flight.
     $runner = Join-Path $temp 'Start-FlightSession.ps1'
     foreach ($source in 'runtime\Start-FlightSession.ps1','profiles\maintenance\TargetMaintenance.ps1') {
         $code = [IO.File]::ReadAllText((Join-Path $repo $source))
-        foreach ($mutex in 'RampStart.FlightSession','RampStart.TargetMaintenance','FlightSimLauncher.Session','ViperFalconHidHideSession') {
-            $code = $code.Replace("Local\$mutex", "Local\Test.$id.$mutex")
+        foreach ($name in 'RampStart.FlightSession','RampStart.TargetMaintenance','RampStart.ActiveLaunch','FlightSimLauncher.Session','ViperFalconHidHideSession') {
+            $code = $code.Replace("Local\$name", "Local\Test.$id.$name")
         }
         [IO.File]::WriteAllText((Join-Path $temp ([IO.Path]::GetFileName($source))), $code)
     }
