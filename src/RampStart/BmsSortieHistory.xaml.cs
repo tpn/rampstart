@@ -23,16 +23,12 @@ namespace RampStart
         private void ShowRows()
         {
             revision = tracker?.Revision ?? -1;
-            bool excellent = ExcellentOnly.IsChecked == true;
-            var rows = (tracker?.Rows ?? Array.Empty<BmsSortieRow>()).Reverse()
-                .Where(row => !excellent || row.Grade == "Excellent").ToArray();
+            var rows = (tracker?.Rows ?? Array.Empty<BmsSortieRow>()).Reverse().ToArray();
             Sorties.ItemsSource = rows;
             Sorties.Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             EmptyHistory.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyHistory.Text = excellent ? "No sorties graded Excellent." : "No campaign sorties observed yet.";
+            EmptyHistory.Text = "No campaign sorties observed yet.";
         }
-
-        private void FilterChanged(object sender, RoutedEventArgs e) => ShowRows();
 
         private void GradeClick(object sender, RoutedEventArgs e)
         {
@@ -60,7 +56,6 @@ namespace RampStart
         private void RevealLatestSortie(string id)
         {
             if (id != null) {
-                ExcellentOnly.IsChecked = false;
                 var row = Sorties.Items.Cast<BmsSortieRow>().FirstOrDefault(item => item.Id == id);
                 if (row != null) {
                     EmptyHistory.Visibility = Visibility.Collapsed;

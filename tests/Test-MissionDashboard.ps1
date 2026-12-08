@@ -108,7 +108,7 @@ try {
     if ((Get-FileHash $file).Hash -ne $before -or $view.GetField('tools',$flags).GetValue($page).Count -ne 1) { throw 'Inspecting an on-demand tool changed the startup sequence.' }
     $history = $view.GetField('sortieHistory',$flags).GetValue($page)
     $list = $history.FindName('Sorties')
-    $filter = $history.FindName('ExcellentOnly')
+    if ($history.FindName('ExcellentOnly')) { throw 'The dashboard still offers an Excellent-only filter.' }
     $historyPath = Join-Path $scratch 'bms-sorties.json'
     $rows = @(
         @{ Id='a'; Timestamp='2026-01-02 12:00:00'; Callsign='Fixture'; FlightId='Falcon1'; MissionType='CAP'; TotalScoreBefore=30; TotalScoreAfter=33; Delta=3; Grade='Excellent' }
@@ -145,21 +145,29 @@ try {
         if ($grade -notin @($grades | ForEach-Object Content)) { throw "Missing one-click grade $grade." }
     }
     Click ($grades | Where-Object Content -eq 'Excellent')
-    $filter.IsChecked = $true
-    if ($list.Items.Count -ne 2 -or ($list.Items | Where-Object Grade -ne 'Excellent')) { throw 'Excellent filter missed a grade change.' }
+    if (($list.Items.Id -join ',') -ne 'c,b,a' -or $list.Items[0].Grade -ne 'Excellent' -or $list.Items[1].Grade) {
+        throw 'Grading a sortie must keep the full history visible and leave other ungraded sorties alone.'
+    }
     Click (@(Get-Buttons (Render-Row 0)) | Where-Object Content -eq 'Good')
-    if ($list.Items.Count -ne 1 -or ((Get-Content $historyPath -Raw | ConvertFrom-Json).Rows | Where-Object Id -eq 'c').Grade -ne 'Good') {
-        throw 'One-click correction did not save the new grade or update the Excellent filter.'
+    if (($list.Items.Id -join ',') -ne 'c,b,a' -or $list.Items[0].Grade -ne 'Good' -or
+        ((Get-Content $historyPath -Raw | ConvertFrom-Json).Rows | Where-Object Id -eq 'c').Grade -ne 'Good') {
+        throw 'Correcting a grade must update the row and saved history while keeping all sorties visible.'
     }
     $reveal = $history.GetType().GetMethod('RevealLatestSortie',$flags)
     $reveal.Invoke($history,@('b'))
-    if ($filter.IsChecked -or $list.SelectedItem.Id -ne 'b') { throw 'Analyze did not reveal the active pilot sortie in the full history.' }
+    if ($list.Items.Count -ne 3 -or $list.SelectedItem.Id -ne 'b' -or $list.SelectedItem.Grade) {
+        throw 'Analyze did not reveal the latest ungraded sortie for the active pilot.'
+    }
+    $reveal.Invoke($history,@('c'))
+    if ($list.Items.Count -ne 3 -or $list.SelectedItem.Id -ne 'c' -or $list.SelectedItem.Grade -ne 'Good') {
+        throw 'Analyze did not reveal the latest graded sortie after a pilot switch.'
+    }
     $reveal.Invoke($history,@($null))
     $notice = $history.FindName('EmptyHistory')
     if ($list.SelectedItem -or $notice.Visibility -ne 'Visible' -or $notice.Text -notmatch 'current BMS pilot') {
         throw 'Analyze selected an unrelated flight or did not explain the missing current-pilot sortie.'
     }
-    Write-Output 'PASS: dashboard actions, guides, Companion paths, startup editing, campaign scores, one-click grades and Excellent filtering.'
+    Write-Output 'PASS: dashboard actions, guides, Companion paths, startup editing, full campaign history, grade correction and latest-sortie selection.'
 } finally {
     $path = [IO.Path]::GetFullPath($scratch)
     if ([IO.Path]::GetDirectoryName($path) -eq [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') -and [IO.Path]::GetFileName($path) -match '^RampStart-dashboard-[0-9a-f]{32}$') {

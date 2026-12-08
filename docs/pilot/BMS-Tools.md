@@ -12,7 +12,7 @@ Find your flight by its debrief time, callsign, flight ID and mission type. **Ca
 
 RampStart pairs a new campaign debrief with a stable logbook update for exactly one campaign mission. It allows either file to arrive first and waits up to two minutes for its counterpart. Flights observed across a restart or a jump of several missions can appear with **Unknown** points. You can still grade those flights. If one file update never arrives, leave RampStart open as you exit Falcon so it can establish a fresh baseline for the next session.
 
-The text debrief omits the flight grade. Click **Horrible**, **Poor**, **Average**, **Good** or **Excellent** on the sortie to save its grade. Click another grade to correct it. Select **Excellent only** to compare the individual point changes. RampStart stores scores and grades in `%LOCALAPPDATA%\RampStart\bms-sorties.json` and reads the Falcon files without changing them.
+The history shows every tracked campaign sortie, including ungraded flights. The text debrief omits the flight grade. To record it, click **Horrible**, **Poor**, **Average**, **Good** or **Excellent** on the sortie. Click another grade to correct it. RampStart stores scores and grades in `%LOCALAPPDATA%\RampStart\bms-sorties.json` and reads the Falcon files without changing them.
 
 ## Choose the planner for a flight
 

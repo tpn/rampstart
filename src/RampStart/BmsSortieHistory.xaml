@@ -30,11 +30,7 @@
  <StackPanel>
   <TextBlock Text="Campaign sortie history" FontWeight="SemiBold" FontSize="21" Foreground="#EDF3FC"/>
   <TextBlock x:Name="TrackingStatus" TextWrapping="Wrap" Foreground="#A9BED4" Margin="0,3,0,10"/>
-  <WrapPanel>
-   <Button x:Name="Analyze" Content="Analyze last sortie" Click="AnalyzeClick" Style="{StaticResource SortieButton}"/>
-   <CheckBox x:Name="ExcellentOnly" Content="Excellent only" Foreground="#EDF3FC" VerticalAlignment="Center"
-    Margin="8,0,0,4" Checked="FilterChanged" Unchecked="FilterChanged"/>
-  </WrapPanel>
+  <Button x:Name="Analyze" Content="Analyze last sortie" Click="AnalyzeClick" HorizontalAlignment="Left" Style="{StaticResource SortieButton}"/>
   <TextBlock x:Name="EmptyHistory" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#9BAFC6"/>
   <ListBox x:Name="Sorties" MaxHeight="320" Background="Transparent" BorderThickness="0"
    AutomationProperties.Name="Campaign sortie history, newest first"
