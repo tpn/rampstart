@@ -23,6 +23,7 @@ namespace RampStart
         private readonly Dictionary<Companion, TextBlock> states = new Dictionary<Companion, TextBlock>();
         private readonly HashSet<string> starting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        private BmsSortieHistory sortieHistory;
         private TextBox tabletAddress;
         private Button copyTabletAddress;
         private Companion tabletCompanion;
@@ -75,6 +76,7 @@ namespace RampStart
 
         private ScrollViewer CreateDashboard()
         {
+            sortieHistory = new BmsSortieHistory();
             var viewer = new ScrollViewer { Content = mission, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0,0,12,0) };
             poll.Tick += (s, e) => UpdateStates();
@@ -102,6 +104,7 @@ namespace RampStart
             string folder = toolDirectory ?? Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "Apps", "BMS-Tools");
             toolbar.Children.Add(DashboardButton("Tools folder", () => Open(folder), Directory.Exists(folder)));
             mission.Children.Add(toolbar);
+            mission.Children.Add(sortieHistory);
             // The startup sequence may contain only one chosen app. Other installed tools remain available on demand.
             var available = tools.Concat(catalog.Where(item => !tools.Any(saved => SameTool(saved,item)))).ToArray();
             var companion = available.FirstOrDefault(t => t.BmsRole == "Companion" || t.Name == "BMS Companion");
@@ -260,6 +263,8 @@ namespace RampStart
 
         private void UpdateStates()
         {
+            var monitor = BmsSortieMonitor.Current;
+            sortieHistory.Refresh(monitor?.Tracker, monitor?.Status ?? "Open RampStart before flying to track campaign points.");
             RefreshTabletAddress();
             foreach (var pair in states)
             {

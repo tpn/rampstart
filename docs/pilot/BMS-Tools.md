@@ -4,6 +4,16 @@ Open **Falcon BMS tools** in the sidebar to use the apps installed on your fligh
 
 The dashboard lists the known tools even when you use only a few at startup. If you brought the previous launcher's `bms-tools.txt` into your local control library, **Setup guide** and **Connection help** open that copy.
 
+## Compare campaign sortie scores
+
+Open RampStart before flying and leave it open between sorties. Tracking follows the Falcon installation on your BMS card and works when you launch Falcon from another shortcut. Under **Falcon BMS tools → Campaign sortie history**, the newest observed campaign sortie appears first. **Analyze last sortie** checks the files now and highlights the latest observed campaign sortie for the current pilot and Falcon installation.
+
+Find your flight by its debrief time, callsign, flight ID and mission type. **Career points** shows the change in the pilot’s campaign total for that sortie. A measured **0** means the total stayed the same. **Unknown** means RampStart could not attribute a score change to that flight.
+
+RampStart pairs a new campaign debrief with a stable logbook update for exactly one campaign mission. It allows either file to arrive first and waits up to two minutes for its counterpart. Flights observed across a restart or a jump of several missions can appear with **Unknown** points. You can still grade those flights. If one file update never arrives, leave RampStart open as you exit Falcon so it can establish a fresh baseline for the next session.
+
+The text debrief omits the flight grade. Click **Horrible**, **Poor**, **Average**, **Good** or **Excellent** on the sortie to save its grade. Click another grade to correct it. Select **Excellent only** to compare the individual point changes. RampStart stores scores and grades in `%LOCALAPPDATA%\RampStart\bms-sorties.json` and reads the Falcon files without changing them.
+
 ## Choose the planner for a flight
 
 On a fresh setup, RampStart looks for `C:\Apps\Tactical Vector\mission-planner-rampstart.exe` first, then the standard Tactical Vector install. To select a custom build on an existing setup, choose **Locate app** on the Tactical Vector tool card. The flight card uses that saved executable.

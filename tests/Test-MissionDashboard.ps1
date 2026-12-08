@@ -45,7 +45,7 @@ try {
     $dashboard = $view.GetField('dashboard',$flags).GetValue($page)
     $sequence = $view.GetField('sequence',$flags).GetValue($page)
     $buttons = @(Get-Buttons $dashboard); $labels = @($buttons | ForEach-Object Content)
-    foreach ($label in 'Refresh status','Setup guide','Tools folder','Locate app','Project','Open Companion','Copy iPad address','Connection help') {
+    foreach ($label in 'Refresh status','Setup guide','Tools folder','Locate app','Project','Open Companion','Copy iPad address','Connection help','Analyze last sortie') {
         if ($label -notin $labels) { throw "Missing dashboard action: $label" }
     }
     $expected = @{
@@ -106,7 +106,60 @@ try {
     Click (Get-Options ($states.GetEnumerator() | Where-Object { $_.Key.BmsRole -eq 'TrackIR' }))
     Click (@(Get-Buttons $sequence) | Where-Object Content -eq 'Back to Falcon BMS tools')
     if ((Get-FileHash $file).Hash -ne $before -or $view.GetField('tools',$flags).GetValue($page).Count -ne 1) { throw 'Inspecting an on-demand tool changed the startup sequence.' }
-    Write-Output 'PASS: accessible dashboard actions, local/fallback guides, Companion desktop and browser paths, read-only catalog, startup editing and return navigation.'
+    $history = $view.GetField('sortieHistory',$flags).GetValue($page)
+    $list = $history.FindName('Sorties')
+    $filter = $history.FindName('ExcellentOnly')
+    $historyPath = Join-Path $scratch 'bms-sorties.json'
+    $rows = @(
+        @{ Id='a'; Timestamp='2026-01-02 12:00:00'; Callsign='Fixture'; FlightId='Falcon1'; MissionType='CAP'; TotalScoreBefore=30; TotalScoreAfter=33; Delta=3; Grade='Excellent' }
+        @{ Id='b'; Timestamp='2026-01-02 13:00:00'; Callsign='Fixture'; FlightId='Falcon2'; MissionType='CAP'; TotalScoreBefore=33; TotalScoreAfter=33; Delta=0 }
+        @{ Id='c'; Timestamp='2026-01-02 14:00:00'; Callsign='SecondPilot'; FlightId='Falcon3'; MissionType='CAP'; Note='Missing logbook measurement.' }
+    )
+    [IO.File]::WriteAllText($historyPath,(@{Version=1;Rows=$rows;Sources=@()} | ConvertTo-Json -Depth 5))
+    $trackerType = $assembly.GetType('RampStart.BmsSortieTracker',$true)
+    $tracker = [Activator]::CreateInstance($trackerType,([Reflection.BindingFlags]'Instance,Public,NonPublic'),$null,@($scratch),$null)
+    $history.GetType().GetMethod('Refresh',$flags).Invoke($history,@($tracker,'Fixture tracking'))
+    if ($list.Items.Count -ne 3 -or $list.Items[0].FlightId -ne 'Falcon3') { throw 'Expected three campaign sorties with the newest first.' }
+    function Render-Row($index) {
+        $row = $list.ItemTemplate.LoadContent()
+        $row.DataContext = $list.Items[$index]
+        $row.Measure([Windows.Size]::new(640,320))
+        [void][Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Windows.Threading.DispatcherPriority]::ContextIdle,[Action]{})
+        return $row
+    }
+    function Get-Text($node) {
+        if ($node -is [Windows.Controls.TextBlock]) { return $node.Text }
+        if ($node -is [Windows.DependencyObject]) {
+            foreach ($child in [Windows.LogicalTreeHelper]::GetChildren($node)) { Get-Text $child }
+        }
+    }
+    $unmeasured = Render-Row 0
+    $unknown = @(Get-Text $unmeasured)
+    $zero = @(Get-Text (Render-Row 1))
+    $earned = @(Get-Text (Render-Row 2))
+    if ('Unknown' -notin $unknown -or 'Ungraded' -notin $unknown -or '0' -notin $zero -or '+3' -notin $earned) {
+        throw "Unexpected rendered history. Missing measurement [$unknown]. Measured zero [$zero]. Earned points [$earned]."
+    }
+    $grades = @(Get-Buttons $unmeasured)
+    foreach ($grade in 'Horrible','Poor','Average','Good','Excellent') {
+        if ($grade -notin @($grades | ForEach-Object Content)) { throw "Missing one-click grade $grade." }
+    }
+    Click ($grades | Where-Object Content -eq 'Excellent')
+    $filter.IsChecked = $true
+    if ($list.Items.Count -ne 2 -or ($list.Items | Where-Object Grade -ne 'Excellent')) { throw 'Excellent filter missed a grade change.' }
+    Click (@(Get-Buttons (Render-Row 0)) | Where-Object Content -eq 'Good')
+    if ($list.Items.Count -ne 1 -or ((Get-Content $historyPath -Raw | ConvertFrom-Json).Rows | Where-Object Id -eq 'c').Grade -ne 'Good') {
+        throw 'One-click correction did not save the new grade or update the Excellent filter.'
+    }
+    $reveal = $history.GetType().GetMethod('RevealLatestSortie',$flags)
+    $reveal.Invoke($history,@('b'))
+    if ($filter.IsChecked -or $list.SelectedItem.Id -ne 'b') { throw 'Analyze did not reveal the active pilot sortie in the full history.' }
+    $reveal.Invoke($history,@($null))
+    $notice = $history.FindName('EmptyHistory')
+    if ($list.SelectedItem -or $notice.Visibility -ne 'Visible' -or $notice.Text -notmatch 'current BMS pilot') {
+        throw 'Analyze selected an unrelated flight or did not explain the missing current-pilot sortie.'
+    }
+    Write-Output 'PASS: dashboard actions, guides, Companion paths, startup editing, campaign scores, one-click grades and Excellent filtering.'
 } finally {
     $path = [IO.Path]::GetFullPath($scratch)
     if ([IO.Path]::GetDirectoryName($path) -eq [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') -and [IO.Path]::GetFileName($path) -match '^RampStart-dashboard-[0-9a-f]{32}$') {
