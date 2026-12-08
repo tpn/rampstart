@@ -79,7 +79,7 @@ function New-AppSpec([string]$Kind, [string]$Path, $Options) {
     }
 }
 
-function Get-Helpers($Route, [string]$Simulator) {
+function Get-Helpers($Route, [string]$Simulator, $TacticalTool) {
     if (Get-RouteString $Route 'LogitechExecutable') {
         $exe = Get-FilePath $Route 'LogitechExecutable' '.exe'
         $spec = New-AppSpec 'Logitech' $exe ([pscustomobject]@{})
@@ -105,7 +105,9 @@ function Get-Helpers($Route, [string]$Simulator) {
     if ($null -ne $Route.Companions -and $Route.Companions -isnot [array]) { throw 'Companions must be a JSON array.' }
     foreach ($entry in $Route.Companions) {
         if ($entry -isnot [pscustomobject]) { throw 'Each companion must be a JSON object.' }
-        if (-not (Get-Boolean $entry 'Enabled' $true)) { continue }
+        $enabled = Get-Boolean $entry 'Enabled' $true
+        if (!$enabled -and $entry -ne $TacticalTool) { continue }
+        if ($TacticalTool -and $entry.BmsRole -eq 'EZBoards' -and $entry.Arguments -match '(?:^|\s)-Watch(?:\s|$)') { continue }
         $path = Get-FilePath $entry 'Path' @('.exe','.ps1')
         $spec = New-AppSpec 'Companion' $path $entry
         $name = Get-RouteString $entry 'Name'
@@ -114,6 +116,7 @@ function Get-Helpers($Route, [string]$Simulator) {
         $spec.CloseWithSession = Get-Boolean $entry 'CloseWithSession' $false
         $spec.ReuseExisting = Get-Boolean $entry 'ReuseExisting' $false
         if ($Simulator -eq 'BMS' -and (Get-RouteString $entry 'BmsRole')) { Set-BmsToolSpec $spec $entry }
+        if ($entry -eq $TacticalTool) { $spec.ReuseExisting = $true }
         if ($spec.ReuseExisting -and [IO.Path]::GetExtension($path) -ne '.exe') {
             throw 'ReuseExisting requires an executable. Multiple scripts can share one PowerShell process name.'
         }
@@ -345,6 +348,9 @@ $bmsLauncher = $null
 $tacviewScript = $null
 $micScript = $null
 $mic = $null
+$tacticalTool = $null
+$protectPlanner = $false
+$plannerJournal = Join-Path $env:LOCALAPPDATA 'RampStart\bms-planner-restore.json'
 $journal = Join-Path $env:LOCALAPPDATA 'RampStart\target-hidhide-restore.json'
 $builtInRestore = $false
 if ($maintenance) {
@@ -383,8 +389,24 @@ if ($maintenance) {
         if (-not $game) { throw 'A shortcut requires the final simulator ProcessName so RampStart can follow it.' }
     }
     if (-not $expected -and $extension -eq '.exe') { $expected = $targetName }
-    if ($Simulator -eq 'BMS' -and @($route.Companions | Where-Object BmsRole).Count) { . (Get-FeatureScript 'BmsTools.ps1') }
-    $helpers = @(Get-Helpers $route $Simulator)
+    if ($Simulator -eq 'BMS') {
+        . (Get-FeatureScript 'BmsTools.ps1')
+        $planner = Get-RouteString $route 'ActivePlanner'
+        if ($planner -and $planner -notin 'Tactical','Companion') { throw "Unknown Falcon active planner: $planner" }
+        if ($planner -eq 'Tactical') {
+            $matchesPlanner = @($route.Companions | Where-Object { $_.BmsRole -eq 'Tactical' -or (!$_.BmsRole -and $_.Name -eq 'Tactical Vector') })
+            if ($matchesPlanner.Count -ne 1) { throw 'Configure one Tactical Vector installation in Falcon BMS tools before selecting it as the active planner.' }
+            $tacticalTool = $matchesPlanner[0]
+            $companionTools = @($route.Companions | Where-Object { $_.BmsRole -eq 'Companion' -or (!$_.BmsRole -and $_.Name -eq 'BMS Companion') })
+            if ($companionTools.Count -gt 1) { throw 'Configure a single BMS Companion bridge for the active planner.' }
+            $tablet = $companionTools | Select-Object -First 1
+            $tabletStarts = $tablet -and (Get-Boolean $tablet 'Enabled' $true)
+            $tabletInstalled = $tablet -and [IO.File]::Exists($tablet.Path)
+            $plannerPort = if ($tablet -and $tablet.ReadyPort -and !(Get-Boolean $tablet 'FollowCompanionPort' $false)) { Get-ReadyPort $tablet }
+                          else { Get-BmsCompanionPort $tablet.ReadyPort }
+        }
+    }
+    $helpers = @(Get-Helpers $route $Simulator $tacticalTool)
     if ($null -ne $route.HidHideFlight) {
         $transition.Policy = Get-FlightVisibility $route.HidHideFlight
         $transition.Cli = $transition.Policy.Executable
@@ -456,6 +478,10 @@ try {
     }
     $legacyLocks = Enter-LegacyFlightLocks $legacyNames $closingPrevious { Assert-NoGame $expected }
     Assert-NoGame $expected
+    if ($Simulator -eq 'BMS' -and $Action -eq 'Launch' -and ($tacticalTool -or [IO.File]::Exists($plannerJournal))) {
+        . (Get-FeatureScript 'BmsPlanner.ps1')
+        if ([IO.File]::Exists($plannerJournal)) { Restore-BmsPlannerProtection -JournalPath $plannerJournal }
+    }
     if ($switchControllers) {
         if ($transition.Cli -or $route.TargetProfile -or $closeStale -or $maintenance) {
             $legacy = @(Get-LegacyHidHideJournals)
@@ -523,6 +549,11 @@ try {
     if ($transition.Policy -and !$route.TargetProfile) { Enable-HidHideFlight $transition.State $transition.Policy }
     foreach ($helper in $helpers) { Start-Helper $helper $started $transition }
     if ($helpers.Count) { Assert-NoGame $expected }
+    if ($tacticalTool) {
+        # The bridge is ready even when reused from the tray. Protect PRINT before opening BMS.
+        $protectPlanner = $true
+        Start-BmsPlannerProtection -Port $plannerPort -JournalPath $plannerJournal -Offline:(!$tabletStarts) -CompanionInstalled:$tabletInstalled
+    }
     if ($micScript) {
         . $micScript
         $mic = Start-FoxVoxMicMonitor -FoxExecutable $foxExe -FalconRoot $falconRoot
@@ -587,7 +618,10 @@ try {
     }
 } finally {
     try {
-        try { if ($mic) { Stop-FoxVoxMicMonitor $mic } }
+        try {
+            try { if ($protectPlanner -and [IO.File]::Exists($plannerJournal)) { Restore-BmsPlannerProtection -JournalPath $plannerJournal } }
+            finally { if ($mic) { Stop-FoxVoxMicMonitor $mic } }
+        }
         finally { Close-Helpers $started $transition $route }
     }
     finally {

@@ -4,6 +4,14 @@ Open **Falcon BMS tools** in the sidebar to use the apps installed on your fligh
 
 The dashboard lists the known tools even when you use only a few at startup. If you brought the previous launcher's `bms-tools.txt` into your local control library, **Setup guide** and **Connection help** open that copy.
 
+## Choose the planner for a flight
+
+On a fresh setup, RampStart looks for `C:\Apps\Tactical Vector\mission-planner-rampstart.exe` first, then the standard Tactical Vector install. To select a custom build on an existing setup, choose **Locate app** on the Tactical Vector tool card. The flight card uses that saved executable.
+
+On the Falcon BMS hangar card, choose **Active planner → Tactical Vector** and leave **BMS Companion** checked to use the iPad. When you launch the card, RampStart opens or reuses Tactical Vector and turns off Companion’s automatic EZBoards refresh before opening BMS. You can use **Briefing → Print** with the iPad connected and your Tactical Vector kneeboards in place. RampStart also skips starting its standalone EZBoards watcher for that flight.
+
+RampStart restores Companion’s previous Print preference when the Falcon session ends, after both BMS and its launcher close. If the coordinator is interrupted, the next Falcon launch retries the restoration. The selector remembers your choice. Choose **Companion / WDP** to use your usual startup and Print settings on subsequent flights. Manual kneeboard exports in either planner still write to the cockpit pages.
+
 ## Connect an iPad to BMS Companion
 
 1. Choose **Open Companion**. RampStart starts or reuses the configured Companion executable and waits for its local web interface. Confirm that the mission dashboard opens in the PC browser.

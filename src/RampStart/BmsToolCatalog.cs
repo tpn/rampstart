@@ -63,7 +63,8 @@ namespace RampStart
                 Tool("control", "Control", "BMS Control", Versioned(Path.Combine(apps, "FalconBMSControl"), "", "falcon-bms-control-server.exe"), close: true),
                 Tool("ezboards", "EZBoards", "EZBoards", Versioned(Path.Combine(apps, "EZBoards"), "v", "Update-Kneeboards.ps1"), "-Watch", close: true),
                 Tool("cards", "Cards", "BMS Cards", Versioned(toolsRoot, "BMS-Cards-", @"BMS-Cards\BMS-Cards.exe")),
-                Tool("tactical", "Tactical", "Tactical Vector", Existing(Path.Combine(apps, "Tactical Vector", "mission-planner.exe"), Path.Combine(local, "Tactical Vector", "Tactical Vector.exe"),
+                Tool("tactical", "Tactical", "Tactical Vector", Existing(Path.Combine(apps, "Tactical Vector", "mission-planner-rampstart.exe"),
+                    Path.Combine(apps, "Tactical Vector", "mission-planner.exe"), Path.Combine(local, "Tactical Vector", "Tactical Vector.exe"),
                     Path.Combine(local, "Programs", "Tactical Vector", "Tactical Vector.exe"))),
                 Tool("aerograph", "AeroGraph", "AeroGraph", Existing(Path.Combine(local, "Programs", "AeroGraph", "AeroGraph.exe"))),
                 Tool("html", "Briefing", "HTML Briefing", Versioned(toolsRoot, "HTML-Briefing-", @"html_brief_win\html_brief.exe"), "--no-browser", 8000)

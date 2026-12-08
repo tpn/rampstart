@@ -35,6 +35,7 @@
     <EmbeddedResource Include="..\..\profiles\logitech-g13\reference-labels.json" LogicalName="RampStart.G13.Labels.json" />
     <EmbeddedResource Include="..\..\profiles\maintenance\TargetMaintenance.ps1" LogicalName="RampStart.Runtime.TargetMaintenance.ps1" />
     <EmbeddedResource Include="..\..\runtime\BmsTools.ps1" LogicalName="RampStart.Runtime.BmsTools.ps1" />
+    <EmbeddedResource Include="..\..\runtime\BmsPlanner.ps1" LogicalName="RampStart.Runtime.BmsPlanner.ps1" />
     <EmbeddedResource Include="..\..\runtime\TargetGuiWindow.cs" LogicalName="RampStart.Runtime.TargetGuiWindow.cs" />
   </ItemGroup>
 </Project>

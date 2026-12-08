@@ -37,12 +37,24 @@ namespace RampStart
                 }
                 return result;
             }
-            if (before is object[] oldItems && after is object[] newItems && saved is object[] items &&
-                items.Length == oldItems.Length && items.Length == newItems.Length) {
-                for (int i = 0; i < items.Length; i++) items[i] = Merge(items[i], oldItems[i], newItems[i]);
-                return items;
+            if (before is object[] oldItems && after is object[] newItems && saved is object[] items && items.Length == oldItems.Length) {
+                if (oldItems.Length == newItems.Length) {
+                    for (int i = 0; i < items.Length; i++) items[i] = Merge(items[i], oldItems[i], newItems[i]);
+                    return items;
+                }
+                if (newItems.Length > oldItems.Length && oldItems.Zip(newItems, SameValue).All(equal => equal))
+                    return items.Concat(newItems.Skip(oldItems.Length)).ToArray();
             }
             return after;
+        }
+
+        private static bool SameValue(object left, object right)
+        {
+            if (left is Dictionary<string, object> a && right is Dictionary<string, object> b)
+                return a.Count == b.Count && a.All(field => b.TryGetValue(field.Key, out var value) && SameValue(field.Value, value));
+            if (left is object[] list && right is object[] other)
+                return list.Length == other.Length && list.Zip(other, SameValue).All(equal => equal);
+            return Equals(left, right);
         }
     }
 

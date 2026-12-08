@@ -19,6 +19,12 @@ try {
     $data = $asm.GetType('RampStart.Launcher').GetField('DataDirectory', [Reflection.BindingFlags]'Static,NonPublic')
     $data.SetValue($null, $scratch)
     Assert ($data.GetValue($null) -eq $scratch) 'Cannot isolate cockpit settings.'
+    $type = $asm.GetType('RampStart.MainWindow')
+    $fresh = [Activator]::CreateInstance($type)
+    try {
+        $emptyCard = $type.GetField('cards',$flags).GetValue($fresh)[0]
+        Assert (!$emptyCard.CanChoosePlanner -and !(Test-Path (RoutePath 'BMS'))) 'An unconfigured Falcon card exposed the planner or created a route.'
+    } finally { $fresh.Close() }
     $old = Join-Path $scratch 'Falcon BMS'
     $new = Join-Path $scratch 'Moved Simulator'
     [void][IO.Directory]::CreateDirectory($old)
@@ -32,7 +38,6 @@ try {
     [IO.File]::WriteAllText((RoutePath 'BMS'), (ConvertTo-Json $route -Depth 8))
     $custom = Join-Path $scratch 'custom.exe'
     [IO.File]::WriteAllText((RoutePath 'DCS'), (ConvertTo-Json @{Target=$custom; HidHideFlight=@{Applications=@($game,$custom); MyVisibilitySetting=42}} -Depth 6))
-    $type = $asm.GetType('RampStart.MainWindow')
     $w = [Activator]::CreateInstance($type)
     Assert ($w.FindName('StatusText').Text -eq 'Ready to launch') 'An isolated cockpit without a journal showed a recovery warning.'
     [IO.File]::WriteAllText((Join-Path $scratch 'target-hidhide-restore.json'), '{}')
@@ -57,6 +62,35 @@ try {
     $options = $cards[0].BmsOptions
     Assert (($options.DisplayName -join '|') -eq 'BMS Companion|EZBoards|TrackIR|BMS Control|Tacview real-time output|FoxVox') 'Startup choices do not match the Falcon card.'
     Assert ($options[4].Enabled -and $options[5].Enabled -and !$options[0].Enabled) 'Wrong startup choice values.'
+    $w.Content.Measure([Windows.Size]::new(1070,680))
+    $w.Content.Arrange([Windows.Rect]::new(0,0,1070,680)); $w.Content.UpdateLayout()
+    $cardList = $w.FindName('Cards')
+    $falconCard = $cardList.ItemContainerGenerator.ContainerFromIndex(0)
+    $planner = $cardList.ItemTemplate.FindName('PlannerChoice',$falconCard)
+    Assert ($planner.SelectedValue -eq 'Companion' -and !(ReadRoute 'BMS').PSObject.Properties['ActivePlanner']) 'Opening an older Falcon route must display Companion / WDP without rewriting the route.'
+    $apps = Join-Path $scratch 'Apps'
+    $stockTactical = Join-Path $apps 'Tactical Vector\mission-planner.exe'
+    $tactical = Join-Path $apps 'Tactical Vector\mission-planner-rampstart.exe'
+    [void][IO.Directory]::CreateDirectory((Split-Path $tactical))
+    [IO.File]::WriteAllText($stockTactical,'stock fixture')
+    [IO.File]::WriteAllText($tactical,'fixture')
+    $select = $type.GetMethod('SaveActivePlanner',[Reflection.BindingFlags]'NonPublic,Static')
+    $select.Invoke($null,[object[]]@('Tactical',[string](Join-Path $apps 'BMS-Tools')))
+    $detected = ReadRoute 'BMS'
+    Assert ($detected.Companions.Count -eq 6 -and $detected.Companions[5].Path -eq $tactical -and !$detected.Companions[5].Enabled -and $detected.Companions[0].MyToolField -eq 'keep') 'Detecting Tactical Vector should append only its disabled preset and preserve extension fields.'
+    $select.Invoke($null,[object[]]@('Companion',$null))
+    [IO.File]::Delete($tactical)
+    $planner.SelectedIndex = 1
+    $w.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background)
+    Assert ((ReadRoute 'BMS').ActivePlanner -eq 'Companion' -and $planner.SelectedValue -eq 'Companion' -and $w.FindName('StatusDetail').Text -match 'Locate app') 'A missing saved planner should keep the previous choice and show how to locate the app.'
+    [IO.File]::WriteAllText($tactical,'fixture')
+    $type.GetMethod('SetStartupChoice',$flags).Invoke($w, [object[]]@($options[0],$true))
+    $planner.SelectedIndex = 1
+    $planned = ReadRoute 'BMS'
+    Assert ($planned.ActivePlanner -eq 'Tactical' -and $cards[0].ActivePlanner -eq 'Tactical') 'Choosing Tactical Vector did not update the route and card.'
+    Assert ($planned.Companions.Count -eq 6 -and $planned.Companions[2].Enabled -and !$planned.Companions[5].Enabled -and $planned.MyExtension -eq 17 -and $planned.Companions[0].MyToolField -eq 'keep') 'Choosing a planner changed startup settings or removed saved fields.'
+    $planner.SelectedIndex = 0
+    Assert ((ReadRoute 'BMS').ActivePlanner -eq 'Companion' -and !(ReadRoute 'DCS').PSObject.Properties['ActivePlanner']) 'Switching back did not save the planner for Falcon alone.'
     $type.GetMethod('SetStartupChoice',$flags).Invoke($w, [object[]]@($options[1],$true))
     Assert ((ReadRoute 'BMS').Companions[4].Enabled -eq $true) 'Changing EZBoards did not update the matching route entry.'
     Assert ($w.FindName('BmsLights').IsEnabled -and !$w.FindName('DcsLights').IsEnabled) 'Direct pre-flight actions ignore local availability.'
@@ -81,7 +115,7 @@ try {
     Assert (!(Test-Path (RoutePath 'WarThunder')) -and !(Test-Path (RoutePath 'MSFS2024'))) 'Global settings created unconfigured cards.'
     $type.GetMethod('RefreshHardware',$flags).Invoke($w,@())
     Assert ($w.FindName('HardwareText').Text -eq 'Test stick and pedals') 'The saved inventory was not restored.'
-    'PASS: hangar readiness, Falcon toggles, direct pre-flight actions, card setup, installed path relocation, independent targets and hardware summary.'
+    'PASS: hangar readiness, independent Falcon planner and startup choices, pre-flight actions, card setup, installed path relocation and hardware summary.'
 } finally {
     if ($w) { $w.Close() }
     $app.Shutdown()

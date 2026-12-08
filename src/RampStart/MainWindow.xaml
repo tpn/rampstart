@@ -139,10 +139,18 @@
    <ItemsControl x:Name="Cards" MinHeight="596">
     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding CardColumns, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate><DataTemplate>
-     <Grid Margin="0,0,18,18" MinHeight="280">
+     <Grid x:Name="CardLayout" Margin="0,0,18,18" MinHeight="280">
       <Button Style="{StaticResource Card}" Margin="0" Click="ActivateCardClick" IsEnabled="{Binding CanActivate}" AutomationProperties.Name="{Binding ActionName}" ToolTip="{Binding ActionName}"/>
       <Border x:Name="BmsStartup" Visibility="Collapsed" Background="#E60B1625" CornerRadius="7" Padding="10,6" Margin="22,42,22,0" VerticalAlignment="Top">
        <StackPanel>
+        <DockPanel Margin="0,0,0,5" IsEnabled="{Binding CanChoosePlanner}">
+         <Label Content="Active planner" Target="{Binding ElementName=PlannerChoice}" FontSize="12" Foreground="#EDF3FC" Padding="0,0,10,0" VerticalAlignment="Center"/>
+         <ComboBox x:Name="PlannerChoice" HorizontalAlignment="Left" MinWidth="142" FontSize="12" Foreground="#101C2D" Padding="5,2"
+                   AutomationProperties.Name="Active planner" SelectedValuePath="Tag" SelectedValue="{Binding ActivePlanner,Mode=OneWay}" SelectionChanged="PlannerChanged">
+          <ComboBoxItem Tag="Companion" Content="Companion / WDP"/>
+          <ComboBoxItem Tag="Tactical" Content="Tactical Vector"/>
+         </ComboBox>
+        </DockPanel>
         <TextBlock Text="STARTUP OPTIONS" Foreground="#FFCD84" FontSize="9" FontWeight="SemiBold"/>
         <ItemsControl ItemsSource="{Binding BmsOptions}" IsEnabled="{Binding CanEdit}">
          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -157,7 +165,7 @@
               Foreground="{Binding Accent}" BorderThickness="0" FontSize="15" MinHeight="20" Content="⋯" Click="CardMenuClick"
               AutomationProperties.Name="{Binding OptionsName}" ToolTip="Launch settings, cockpit hardware, startup tools and file check"/>
      </Grid>
-     <DataTemplate.Triggers><DataTrigger Binding="{Binding Id}" Value="BMS"><Setter TargetName="BmsStartup" Property="Visibility" Value="Visible"/></DataTrigger></DataTemplate.Triggers>
+     <DataTemplate.Triggers><DataTrigger Binding="{Binding Id}" Value="BMS"><Setter TargetName="BmsStartup" Property="Visibility" Value="Visible"/><Setter TargetName="CardLayout" Property="MinHeight" Value="306"/></DataTrigger></DataTemplate.Triggers>
     </DataTemplate></ItemsControl.ItemTemplate>
    </ItemsControl>
    </ScrollViewer>

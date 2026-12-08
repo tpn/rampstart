@@ -234,6 +234,40 @@ namespace RampStart
         private void QuickToolClick(object s, RoutedEventArgs e) =>
             SetStartupChoice((ToolToggle)((CheckBox)s).DataContext, ((CheckBox)s).IsChecked == true);
 
+        private void PlannerChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var selector = (ComboBox)sender;
+            if (!(selector.DataContext is SimulatorCard card) || card.Id != "BMS" || !card.CanChoosePlanner ||
+                e.AddedItems.Count != 1 || !(e.AddedItems[0] is ComboBoxItem choice) || !(choice.Tag is string planner) || planner == card.ActivePlanner) return;
+            try {
+                SaveActivePlanner(planner);
+                ShowStatus("Active planner saved.", summary: choice.Content + " selected for the next Falcon flight.");
+            } catch (Exception ex) {
+                ShowStatus("Could not save the active planner.", summary: ex.Message);
+                selector.Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(() =>
+                    selector.GetBindingExpression(ComboBox.SelectedValueProperty)?.UpdateTarget()));
+            }
+            try { card.ReadRoute(); } catch (Exception ex) { ShowStatus("Could not read the active planner.", ex.Message); }
+            RefreshActions();
+        }
+
+        private static void SaveActivePlanner(string planner, string toolsRoot = null)
+        {
+            var route = Launcher.Load("BMS");
+            if (planner == "Tactical") {
+                var tools = route.Companions ?? Array.Empty<Companion>();
+                var saved = tools.FirstOrDefault(t => t.BmsRole == "Tactical" ||
+                    (string.IsNullOrWhiteSpace(t.BmsRole) && string.Equals(t.Name, "Tactical Vector", StringComparison.OrdinalIgnoreCase)));
+                var tactical = saved ?? BmsToolCatalog.Detect(route, toolsRoot: toolsRoot).First(t => t.BmsRole == "Tactical");
+                if (!File.Exists(tactical.Path)) throw new FileNotFoundException("Open Falcon BMS tools and choose Locate app on the Tactical Vector card.");
+                tactical.BmsRole = "Tactical";
+                if (saved == null) route.Companions = tools.Concat(new[] { tactical }).ToArray();
+            }
+            route.ActivePlanner = planner;
+            var path = Path.Combine(Launcher.DataDirectory, "routes", "BMS.json");
+            Launcher.WriteAtomically(path, HangarJson.Edited(path, route));
+        }
+
         private void SetStartupChoice(ToolToggle quick, bool enabled)
         {
             var card = cards.First(c => c.Id == quick.Id);
@@ -479,6 +513,7 @@ namespace RampStart
             public bool HasRestore { get; private set; }
             public string Readiness { get; private set; } = "SETUP NEEDED";
             public bool CanEdit { get; private set; } = true;
+            public bool CanChoosePlanner => CanEdit && HasTarget;
             private bool sessionBusy;
             public bool CanRun => HasTarget && !sessionBusy;
             public bool CanActivate => !sessionBusy;
@@ -489,6 +524,7 @@ namespace RampStart
             public event PropertyChangedEventHandler PropertyChanged;
             public ToolToggle[] QuickTools { get; private set; } = Array.Empty<ToolToggle>();
             public ToolToggle[] BmsOptions { get; private set; } = Array.Empty<ToolToggle>();
+            public string ActivePlanner { get; private set; } = "Companion";
             public void ReadRoute()
             {
                 var route = Launcher.Load(Id);
@@ -501,6 +537,7 @@ namespace RampStart
                         Path = tool.Path, Available = tool.Enabled || File.Exists(tool.Path), Enabled = tool.Enabled,
                         Hint = "Start " + tool.Name + " with " + Title + "." }).ToArray();
                 if (Id == "BMS") {
+                    ActivePlanner = string.Equals(route.ActivePlanner, "Tactical", StringComparison.OrdinalIgnoreCase) ? "Tactical" : "Companion";
                     ToolToggle For(string role, string name) => QuickTools.FirstOrDefault(t => t.Role == role || (string.IsNullOrEmpty(t.Role) && t.Name == name))
                         ?? new ToolToggle { Id = Id, Index = -2, DisplayName = name, Hint = "Locate this application in Falcon BMS tools first." };
                     BmsOptions = new[] { For("Companion", "BMS Companion"), For("EZBoards", "EZBoards"),

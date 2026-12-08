@@ -30,6 +30,7 @@ namespace RampStart
         public string LampTestScript { get; set; } = "";
         public string RestoreScript { get; set; } = "";
         public bool? EnableBmsTacview { get; set; }
+        public string ActivePlanner { get; set; } = "Companion";
         public bool FoxVoxVrMic { get; set; }
         public bool FoxVoxMicFollowsTool { get; set; }
         public string FoxVoxExecutable { get; set; } = "";
