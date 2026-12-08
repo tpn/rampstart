@@ -108,6 +108,7 @@ powershell.exe -NoProfile -File .\tests\Test-FlightSession.ps1
 powershell.exe -NoProfile -File .\tests\Test-Profiles.ps1
 powershell.exe -NoProfile -File .\tests\Test-Hangar.ps1
 powershell.exe -NoProfile -File .\tests\Test-MissionDashboard.ps1
+powershell.exe -NoProfile -File .\tests\Test-BmsSorties.ps1
 powershell.exe -NoProfile -File .\tests\Test-SimulatorInputs.ps1
 powershell.exe -NoProfile -File .\tests\Test-Maintenance.ps1
 powershell.exe -NoProfile -File .\tests\Test-WarThunderBridge.ps1

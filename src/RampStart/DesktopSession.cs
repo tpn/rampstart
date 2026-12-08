@@ -45,7 +45,12 @@ namespace RampStart
                     }
                     return 0;
                 }
-                try { app.ShutdownMode = ShutdownMode.OnMainWindowClose; return app.Run(new MainWindow()); }
+                try {
+                    using (new BmsSortieMonitor()) {
+                        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                        return app.Run(new MainWindow());
+                    }
+                }
                 finally { mutex.ReleaseMutex(); }
             }
         }
