@@ -212,14 +212,14 @@ namespace RampStart
             {
                 long lineStart = position;
                 buffer.Clear();
-                int c;
-                while ((c = reader.Read()) >= 0) {
+                int ch;
+                while ((ch = reader.Read()) >= 0) {
                     position++;
-                    if (c == '\r' || c == '\n') break;
-                    buffer.Append((char)c);
+                    if (ch == '\r' || ch == '\n') break;
+                    buffer.Append((char)ch);
                 }
                 var line = buffer.ToString().Trim();
-                bool partial = c < 0;
+                bool partial = ch < 0;
                 if (line.Length == 0) continue;
                 // A baseline may end between the record separator and its header, or inside the header itself.
                 separator = (line.Length >= 32 || partial) && line.All(c => c == '-');
@@ -228,8 +228,10 @@ namespace RampStart
                     mode = null; pilotSlot = human = false;
                     record = null;
                     int index = headerCount++;
-                    tailOffset = lineStart; tailIndex = index;
+                    // Count a possible header for baseline safety. Only a complete
+                    // header line can replace the byte offset used to resume parsing.
                     if (partial) break;
+                    tailOffset = lineStart; tailIndex = index;
                     var stamp = line.Substring(header.Length).Trim().TrimEnd('.');
                     record = DateTime.TryParseExact(stamp, "M/d/yyyy H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
                         ? new BmsDebriefRecord { Index = index, Timestamp = time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) } : null;

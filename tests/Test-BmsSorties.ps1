@@ -380,6 +380,17 @@ try {
     $script:clock = $clock.AddSeconds(40)
     Poll
     Unknown 1453
+
+    # A truncated body line can look like the beginning of RECORD. Resume at
+    # the confirmed header until the following bytes identify the line.
+    $record = (Record 1454).Replace('FLIGHT EVENTS',"FLIGHT EVENTS`r`nRadar contact")
+    $cut = $record.IndexOf('Radar contact') + 1
+    Append ($record.Substring(0,$cut))
+    Poll
+    Append ($record.Substring($cut))
+    Write-Book 80 729
+    Poll
+    Score 1454 725 729
     'PASS: campaign score attribution in either write order, zero, losses, partial writes, interleaved modes and pilots, gaps, restart, tags, append and rotation, and automatic/manual sampling.'
 } finally {
     $path = [IO.Path]::GetFullPath($scratch)
