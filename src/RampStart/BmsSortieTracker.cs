@@ -34,6 +34,7 @@ namespace RampStart
         private const string Unmeasured = "No matching campaign logbook update observed.";
         private const string Ambiguous = "Multiple campaign updates or debriefs could account for these points.";
         private const string Offline = "RampStart did not continuously observe this sortie.";
+        private const string ScoreCorrection = "Career points changed without a matching campaign mission increment.";
 
         private sealed class Source
         {
@@ -46,6 +47,8 @@ namespace RampStart
             public int? Missions { get; set; }
             public int? TotalScore { get; set; }
             public int Balance { get; set; }
+            public bool ScoreChangedWithoutMission { get; set; }
+            internal bool HasUnmatchedUpdates => Balance != 0 || ScoreChangedWithoutMission;
             public string LatestId { get; set; }
             public string LastMeasuredId { get; set; }
             public long MeasuredTicks { get; set; }
@@ -243,7 +246,7 @@ namespace RampStart
 
                 // Most polls need only the two files. A confirmed game boundary allows recovery
                 // from a permanently missing logbook update or debrief.
-                bool? running = source.Balance != 0 ? gameRunning?.Invoke(root) : null;
+                bool? running = source.HasUnmatchedUpdates ? gameRunning?.Invoke(root) : null;
                 lock (gate)
                 {
                     bool interrupted = (previous != null && now - lastScoreRead > PairingWindow) ||
@@ -263,18 +266,26 @@ namespace RampStart
                         source.Balance = missions < 0 ? 0 : source.Balance + missions - added.Count;
                         dirty = true;
                     }
-                    if (book != null && missions == 0 && book.TotalScore != source.TotalScore && source.LastMeasuredId != null &&
-                        now.Ticks >= source.MeasuredTicks && now.Ticks - source.MeasuredTicks <= PairingWindow.Ticks)
+                    if (book != null && source.Missions.HasValue && missions == 0 && book.TotalScore != source.TotalScore)
                     {
-                        // An in-place write can stall long enough to pass the stability check. A
-                        // revised total at the same mission count invalidates that recent measurement.
-                        var row = history.Rows.FindLast(r => r.Id == source.LastMeasuredId);
-                        if (row != null && row.TotalScoreAfter == source.TotalScore) {
-                            row.Delta = null; row.TotalScoreBefore = null; row.TotalScoreAfter = null;
-                            row.Note = gap = "The logbook revised its campaign points without advancing the mission count.";
-                            dirty = true; revision++;
+                        // This can be either a late correction to the last measurement or the
+                        // next sortie's score arriving ahead of its mission counter.
+                        source.ScoreChangedWithoutMission = true;
+                        SetGap(ScoreCorrection);
+                        if (source.LastMeasuredId != null && now.Ticks >= source.MeasuredTicks &&
+                            now.Ticks - source.MeasuredTicks <= PairingWindow.Ticks) {
+                            var row = history.Rows.FindLast(r => r.Id == source.LastMeasuredId);
+                            if (row != null && row.TotalScoreAfter == source.TotalScore) {
+                                row.Delta = null; row.TotalScoreBefore = null; row.TotalScoreAfter = null;
+                                row.Note = ScoreCorrection;
+                                dirty = true; revision++;
+                            }
                         }
                         source.LastMeasuredId = null;
+                    }
+                    if (source.ScoreChangedWithoutMission) {
+                        gap = gap ?? ScoreCorrection;
+                        if (missions != 0) source.ScoreChangedWithoutMission = false;
                     }
                     if (missions != 0) source.LastMeasuredId = null;
                     if (gap != null)
@@ -326,12 +337,13 @@ namespace RampStart
         private void CheckSessionBoundary(bool? running, bool stable, DateTime now)
         {
             bool quiet = quietWhileClosed.HasValue && now - quietWhileClosed.Value >= TimeSpan.FromSeconds(5);
-            if (source.Balance != 0 && stable && quiet && (running == true || (running == false && sawGame))) {
+            if (source.HasUnmatchedUpdates && stable && quiet && (running == true || (running == false && sawGame))) {
                 EndPending("Started a new baseline after a Falcon BMS session boundary.");
                 source.Balance = 0;
+                source.ScoreChangedWithoutMission = false;
                 dirty = true;
             }
-            if (source.Balance == 0) { sawGame = false; quietWhileClosed = null; return; }
+            if (!source.HasUnmatchedUpdates) { sawGame = false; quietWhileClosed = null; return; }
             if (running == true) sawGame = true;
             if (running == false && stable) quietWhileClosed = quietWhileClosed ?? now;
             else quietWhileClosed = null;
@@ -378,8 +390,7 @@ namespace RampStart
         private void Correlate(List<BmsSortieRow> added, BmsScoreSample book, DateTime now, bool debriefOk)
         {
             int missions = book == null ? 0 : book.Missions - previous.Missions;
-            bool scoreChanged = book != null && book.TotalScore != previous.TotalScore;
-            if (added.Count == 0 && missions == 0 && !scoreChanged && pending == null) return;
+            if (added.Count == 0 && missions == 0 && pending == null) return;
 
             if (pending == null) pending = new Pending { Started = now };
             pending.Rows.AddRange(added);
@@ -389,7 +400,7 @@ namespace RampStart
                 pending.Missions += missions;
                 pending.After = book.TotalScore;
             }
-            else if (missions < 0 || scoreChanged) pending.Gap = "Career points or mission count changed outside a single campaign mission.";
+            else if (missions < 0) pending.Gap = "The campaign mission count decreased.";
             if (pending.Rows.Count > 1 || pending.Missions > 1) pending.Gap = Ambiguous;
             if (pending.Gap != null)
             {
@@ -399,8 +410,7 @@ namespace RampStart
                     row.Note = pending.Gap; dirty = true; revision++;
                 }
                 // Consume the entire ambiguous group, including debriefs that arrive after a multi-mission jump.
-                if (pending.Rows.Count > 0 && (pending.Missions == 0 && (scoreChanged || missions < 0) ||
-                    pending.Rows.Count == pending.Missions)) pending = null;
+                if (pending.Rows.Count > 0 && (missions < 0 || pending.Rows.Count == pending.Missions)) pending = null;
             }
             else if (book != null && debriefOk && pending.Rows.Count == 1 && pending.Missions == 1)
             {

@@ -283,6 +283,32 @@ try {
         Assert (@(Rows).Count -eq 1) 'Manual analysis duplicated an automatically observed flight.'
         Assert (!(Compare-Object $hashes (Get-FileHash -LiteralPath @($book,$debrief)).Hash)) 'Tracking changed simulator files.'
     } finally { $monitor.Dispose() }
+    foreach ($restart in $false,$true) {
+        $history = Join-Path $scratch "score-first-$restart"
+        Write-Book 40 700
+        [IO.File]::WriteAllText($debrief,'')
+        Start-Tracker
+        Poll
+        Append (Record 40)
+        Write-Book 41 710
+        Poll
+        Score 40 700 710
+        # The changed points could correct flight 40 or belong to the next
+        # flight. An unchanged total when its counter arrives cannot prove zero.
+        Write-Book 41 713
+        Poll
+        Unknown 40
+        if ($restart) { Start-Tracker; Poll }
+        Write-Book 42 713
+        Poll
+        Append (Record 41)
+        Poll
+        Unknown 41
+        Append (Record 42)
+        Write-Book 43 718
+        Poll
+        Score 42 713 718
+    }
     'PASS: campaign score attribution in either write order, zero, losses, partial writes, interleaved modes and pilots, gaps, restart, tags and automatic/manual sampling.'
 } finally {
     $path = [IO.Path]::GetFullPath($scratch)
