@@ -105,37 +105,95 @@ namespace RampStart
             return new BmsScoreSample { Missions = BitConverter.ToInt16(campaign, 0), TotalScore = BitConverter.ToInt32(campaign, 2) };
         }
 
-        public static BmsDebriefRecord[] ReadDebrief(string root, string callsign) => ReadDebrief(root, callsign, out _);
-
-        public static BmsDebriefRecord[] ReadDebrief(string root, string callsign, out int headerCount)
+        internal sealed class DebriefReader
         {
-            headerCount = 0;
-            if (!ValidCallsign(callsign)) throw new InvalidDataException("A valid BMS pilot callsign is required.");
-            FileStream file;
-            try { file = OpenInput(Path.Combine(root, "User", "Briefings", "debrief.txt")); }
-            catch (FileNotFoundException) { return Array.Empty<BmsDebriefRecord>(); }
-            catch (DirectoryNotFoundException) { return Array.Empty<BmsDebriefRecord>(); }
-            using (file)
+            private long length = -2, tailOffset;
+            private int tailIndex;
+            private DateTime write, created, lastVerified;
+            private byte[] headerAnchor, endAnchor;
+            private bool singleByte;
+            internal bool Changed { get; private set; }
+            internal bool Appended { get; private set; }
+            internal bool Replaced { get; private set; }
+            internal int HeaderCount { get; private set; }
+
+            // BMS appends to this file. Re-read the last (possibly unfinished) record and
+            // validate both its header and the old end before trusting a saved byte offset.
+            internal BmsDebriefRecord[] Read(string root, string callsign, bool force, DateTime now)
             {
-                long length = file.Length;
-                if (length == 0) return Array.Empty<BmsDebriefRecord>();
-                file.Seek(-1, SeekOrigin.End);
-                bool completeLastLine = file.ReadByte() == '\n';
-                file.Position = 0;
-                using (var reader = new StreamReader(file, Ansi, true))
+                var info = new FileInfo(Path.Combine(root, "User", "Briefings", "debrief.txt"));
+                long size;
+                try { size = info.Length; }
+                catch (FileNotFoundException) { size = -1; }
+                catch (DirectoryNotFoundException) { size = -1; }
+                var modified = info.LastWriteTimeUtc;
+                var creation = info.CreationTimeUtc;
+                Changed = size != length || modified != write || creation != created;
+                Appended = Replaced = false;
+                // A restored debrief can preserve all three metadata values. Periodically
+                // verify the small byte anchors without re-parsing an unchanged log.
+                bool verify = size > 0 && (now < lastVerified || now - lastVerified >= TimeSpan.FromSeconds(30));
+                if (!force && !Changed && !verify) return null;
+                if (size < 0)
                 {
-                    var records = ParseDebrief(reader, completeLastLine, callsign, out headerCount);
-                    if (file.Length != length) throw new IOException("The BMS debrief changed while it was being read.");
-                    return records;
+                    Replaced = length >= 0;
+                    length = size; write = modified; created = creation;
+                    HeaderCount = tailIndex = 0; tailOffset = 0;
+                    headerAnchor = endAnchor = null;
+                    return Array.Empty<BmsDebriefRecord>();
                 }
+                using (var file = OpenInput(info.FullName))
+                {
+                    bool sharesTail = length >= 0 && headerAnchor != null && size >= length && creation == created &&
+                        ReadAt(file, tailOffset, headerAnchor.Length).SequenceEqual(headerAnchor) &&
+                        ReadAt(file, length - endAnchor.Length, endAnchor.Length).SequenceEqual(endAnchor);
+                    if (!force && !Changed && sharesTail) {
+                        lastVerified = now;
+                        return null;
+                    }
+                    bool append = !force && size > length && sharesTail && singleByte;
+                    long start = append ? tailOffset : 0;
+                    file.Position = start;
+                    using (var reader = new StreamReader(file, Ansi, start == 0, 4096, true))
+                    {
+                        var records = ParseDebrief(reader, callsign, start, append ? tailIndex : 0, out int count, out long nextOffset, out int nextIndex);
+                        if (file.Length != size) throw new IOException("The BMS debrief changed while it was being read.");
+                        // Byte offsets correspond to character positions in the simulator's single-byte text format.
+                        // A BOM-encoded export is still readable through a full scan.
+                        bool oneByte = reader.CurrentEncoding.CodePage == Ansi.CodePage;
+                        if (!oneByte) nextOffset = 0;
+                        var nextHeader = ReadAt(file, nextOffset, (int)Math.Min(512, size - nextOffset));
+                        int endSize = (int)Math.Min(256, size);
+                        var nextEnd = ReadAt(file, size - endSize, endSize);
+                        info.Refresh();
+                        if (!info.Exists || info.Length != size || file.Length != size || info.LastWriteTimeUtc != modified || info.CreationTimeUtc != creation)
+                            throw new IOException("The BMS debrief changed while it was being read.");
+                        Appended = append;
+                        Replaced = length >= 0 && (size < length || creation != created || (headerAnchor != null && !sharesTail));
+                        Changed |= Replaced;
+                        length = size; write = modified; created = creation;
+                        HeaderCount = count; tailOffset = nextOffset; tailIndex = nextIndex;
+                        headerAnchor = nextHeader; endAnchor = nextEnd; singleByte = oneByte;
+                        lastVerified = now;
+                        return records;
+                    }
+                }
+            }
+
+            private static byte[] ReadAt(FileStream file, long offset, int count)
+            {
+                file.Position = offset;
+                using (var reader = new BinaryReader(file, Ansi, true)) return reader.ReadBytes(count);
             }
         }
 
-        private static BmsDebriefRecord[] ParseDebrief(StreamReader reader, bool completeLastLine, string callsign, out int headerCount)
+        private static BmsDebriefRecord[] ParseDebrief(StreamReader reader, string callsign, long start, int firstIndex,
+            out int headerCount, out long tailOffset, out int tailIndex)
         {
             const string header = "RECORD BEGIN TIMESTAMP";
             var records = new List<BmsDebriefRecord>();
-            headerCount = 0;
+            headerCount = tailIndex = firstIndex;
+            long position = tailOffset = start;
             BmsDebriefRecord record = null;
             string mode = null;
             bool pilotSlot = false, human = false, separator = false;
@@ -149,11 +207,19 @@ namespace RampStart
                 records.Add(record);
             }
 
-            string line;
-            while ((line = reader.ReadLine()) != null)
+            var buffer = new StringBuilder();
+            while (reader.Peek() >= 0)
             {
-                line = line.Trim();
-                bool partial = !completeLastLine && reader.EndOfStream;
+                long lineStart = position;
+                buffer.Clear();
+                int c;
+                while ((c = reader.Read()) >= 0) {
+                    position++;
+                    if (c == '\r' || c == '\n') break;
+                    buffer.Append((char)c);
+                }
+                var line = buffer.ToString().Trim();
+                bool partial = c < 0;
                 if (line.Length == 0) continue;
                 // A baseline may end between the record separator and its header, or inside the header itself.
                 separator = (line.Length >= 32 || partial) && line.All(c => c == '-');
@@ -162,6 +228,7 @@ namespace RampStart
                     mode = null; pilotSlot = human = false;
                     record = null;
                     int index = headerCount++;
+                    tailOffset = lineStart; tailIndex = index;
                     if (partial) break;
                     var stamp = line.Substring(header.Length).Trim().TrimEnd('.');
                     record = DateTime.TryParseExact(stamp, "M/d/yyyy H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)

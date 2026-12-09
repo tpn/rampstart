@@ -135,10 +135,12 @@ try {
     Poll
     Unknown 6
     Unknown 7
+    Assert ($tracker.Status -match 'Last gap') 'The ambiguous batch did not report a gap.'
     Append (Record 8)
     Write-Book 16 199
     Poll
     Score 8 197 199
+    Assert ($tracker.Status -notmatch 'Last gap') 'A clean measurement did not clear the earlier gap in the same session.'
 
     # Closed during this flight. The next launch baselines both sources anew.
     Append (Record 9)
@@ -330,7 +332,55 @@ try {
         Poll
         Score 42 713 718
     }
-    'PASS: campaign score attribution in either write order, zero, losses, partial writes, interleaved modes and pilots, gaps, restart, tags and automatic/manual sampling.'
+    # A long, unchanged prefix stays locked through the next append. Reading
+    # it would fail even on this machine, so this also verifies bounded IO.
+    $history = Join-Path $scratch 'append-only'
+    $oldRecords = foreach ($n in 100..699) { Record $n }
+    [IO.File]::WriteAllText($debrief, ($oldRecords -join ''))
+    Write-Book 75 700
+    Start-Tracker
+    Poll
+    $fixtureStream = [IO.File]::Open($debrief,'Open','Read','ReadWrite')
+    try {
+        $fixtureStream.Lock(65536,4096)
+        $script:clock = $clock.AddSeconds(40)
+        Poll
+        Assert ($tracker.Status -notmatch 'Waiting for a readable debrief') 'A quiet debrief triggered a full scan.'
+        $record = Record 700
+        $cut = $record.LastIndexOf("Callsign: $pilot") + 11
+        Append ($record.Substring(0,$cut))
+        Write-Book 76 711
+        Poll
+        Assert (@(Rows).Count -eq 0) 'A partially appended pilot was counted early.'
+        Append ($record.Substring($cut))
+        Poll
+        Score 700 700 711
+    } finally { $fixtureStream.Dispose() }
+    # A newly written file can be longer than the file it replaced. Its
+    # records have to be parsed against the new headers, including future appends.
+    $otherRecords = foreach ($n in 800..1450) { Record $n 'Tactical Engagement' }
+    [IO.File]::WriteAllText($debrief, ($otherRecords -join '') + (Record 1451))
+    Write-Book 77 716
+    Poll
+    Unknown 1451
+    Append (Record 1452)
+    Write-Book 78 721
+    Poll
+    Score 1452 716 721
+
+    # A tool restoring a debrief in place can preserve both length and mtime.
+    # The periodic identity check should notice it without a manual analysis.
+    $stamp = [IO.File]::GetLastWriteTimeUtc($debrief)
+    $length = (Get-Item -LiteralPath $debrief).Length
+    $replacement = [IO.File]::ReadAllText($debrief).Replace((Record 1452),(Record 1453))
+    [IO.File]::WriteAllText($debrief,$replacement)
+    [IO.File]::SetLastWriteTimeUtc($debrief,$stamp)
+    Assert ((Get-Item -LiteralPath $debrief).Length -eq $length) 'Same-length replacement fixture changed length.'
+    Write-Book 79 725
+    $script:clock = $clock.AddSeconds(40)
+    Poll
+    Unknown 1453
+    'PASS: campaign score attribution in either write order, zero, losses, partial writes, interleaved modes and pilots, gaps, restart, tags, append and rotation, and automatic/manual sampling.'
 } finally {
     $path = [IO.Path]::GetFullPath($scratch)
     if ([IO.Path]::GetDirectoryName($path) -eq [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') -and [IO.Path]::GetFileName($path) -match '^RampStart-sorties-[0-9a-f]{32}$') {

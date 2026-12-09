@@ -87,8 +87,9 @@ namespace RampStart
         private BmsScoreSample previous, candidate;
         private DateTime lastPoll, lastScoreRead, lastDebriefRead;
         private bool debriefReady;
-        private long debriefLength;
-        private DateTime debriefWrite, lastDebriefScan;
+        private BmsSortieInputs.DebriefReader debriefReader;
+        private readonly HashSet<string> observedIds = new HashSet<string>();
+        private bool checkpointInFile;
         private int baselineHeaders;
         private DateTime? quietWhileClosed;
 
@@ -205,6 +206,7 @@ namespace RampStart
                     previous = null;
                     candidate = null;
                     debriefReady = false;
+                    debriefReader = new BmsSortieInputs.DebriefReader();
                     baselineHeaders = 0;
                     quietWhileClosed = null;
                 }
@@ -222,23 +224,11 @@ namespace RampStart
                 catch (Exception ex) when (InputError(ex)) { candidate = null; inputError = "Waiting for a readable pilot logbook."; }
                 bool debriefOk = true;
                 bool debriefChanged = false;
-                int headers = 0;
                 try
                 {
-                    var file = new FileInfo(Path.Combine(root, "User", "Briefings", "debrief.txt"));
-                    long length = file.Exists ? file.Length : -1;
-                    var write = file.LastWriteTimeUtc;
-                    if (force || !debriefReady || length != debriefLength || write != debriefWrite || now - lastDebriefScan >= TimeSpan.FromSeconds(30))
-                    {
-                        var records = BmsSortieInputs.ReadDebrief(root, pilot, out headers);
-                        file.Refresh();
-                        if ((file.Exists ? file.Length : -1) != length || file.LastWriteTimeUtc != write)
-                            throw new IOException("The debrief changed during the read.");
-                        debrief = records;
-                        debriefChanged = length != debriefLength || write != debriefWrite;
-                        if (length < debriefLength) baselineHeaders = 0;
-                        debriefLength = length; debriefWrite = write; lastDebriefScan = now;
-                    }
+                    debrief = debriefReader.Read(root, pilot, force, now);
+                    debriefChanged = debriefReader.Changed;
+                    if (debriefReader.Replaced) baselineHeaders = 0;
                 }
                 catch (Exception ex) when (InputError(ex)) { debriefOk = false; inputError = "Waiting for a readable debrief."; }
 
@@ -303,7 +293,7 @@ namespace RampStart
                         previous = book; lastScoreRead = now;
                     }
                     if (debriefOk) {
-                        if (!debriefReady || rotated) baselineHeaders = headers;
+                        if (!debriefReady || rotated) baselineHeaders = debriefReader.HeaderCount;
                         debriefReady = true; lastDebriefRead = now;
                     }
                     SetStatus((inputError ?? ("Tracking " + pilot + ".")) + (source.Gap == null ? "" : " Last gap: " + source.Gap));
@@ -353,12 +343,17 @@ namespace RampStart
             oldTail = false;
             var added = new List<BmsSortieRow>();
             if (records == null) return added; // Unchanged, or retrying a busy file.
+            if (!debriefReader.Appended) {
+                observedIds.Clear();
+                checkpointInFile = source.LastId == null;
+            }
             int first = records.Length;
             if (source.DebriefInitialized && records.Length > 0)
             {
-                first = source.LastId == null ? 0 : Array.FindIndex(records, r => r.Index == source.LastIndex && r.Id == source.LastId) + 1;
-                if (first == 0 && source.LastId != null) first = Array.FindIndex(records, r => r.Id == source.LastId) + 1;
-                if (first == 0 && source.LastId != null) {
+                bool needCheckpoint = source.LastId != null && !(debriefReader.Appended && checkpointInFile);
+                first = needCheckpoint ? Array.FindIndex(records, r => r.Index == source.LastIndex && r.Id == source.LastId) + 1 : 0;
+                if (needCheckpoint && first == 0) first = Array.FindIndex(records, r => r.Id == source.LastId) + 1;
+                if (needCheckpoint && first == 0) {
                     rotated = true;
                     // A restored or rotated file may contain older flights from before tracking started.
                     first = Array.FindIndex(records, r => string.CompareOrdinal(r.Timestamp, source.LastTimestamp) > 0);
@@ -366,20 +361,22 @@ namespace RampStart
                 }
             }
             if (!source.DebriefInitialized) { source.DebriefInitialized = true; dirty = true; }
-            var seen = new HashSet<string>(records.Take(first).Select(r => r.Id));
+            for (int i = 0; i < first; i++) observedIds.Add(records[i].Id);
             for (int i = first; i < records.Length; i++)
             {
                 var record = records[i];
-                if (!record.Campaign || !seen.Add(record.Id) || !rowIds.Add(record.Id)) continue;
+                if (!observedIds.Add(record.Id) || !record.Campaign || !rowIds.Add(record.Id)) continue;
                 var row = new BmsSortieRow { Id = record.Id, Timestamp = record.Timestamp, Callsign = record.Callsign,
                     FlightId = record.FlightId, MissionType = record.MissionType, Note = Unmeasured };
                 oldTail |= record.Index < baselineHeaders;
                 history.Rows.Add(row); added.Add(row); source.LatestId = row.Id; dirty = true; revision++;
             }
             var last = records.LastOrDefault();
+            if (last != null) checkpointInFile = true;
             if (last != null && (source.LastId != last.Id || source.LastIndex != last.Index)) {
                 source.LastId = last.Id; source.LastIndex = last.Index;
-                source.LastTimestamp = records.Max(r => r.Timestamp);
+                var newest = records.Max(r => r.Timestamp);
+                if (!debriefReader.Appended || string.CompareOrdinal(newest, source.LastTimestamp) > 0) source.LastTimestamp = newest;
                 dirty = true;
             }
             return added;
