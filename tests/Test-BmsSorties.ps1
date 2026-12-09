@@ -49,12 +49,13 @@ function Sample {
     $type.GetMethod('PollAt',$instance).Invoke($tracker,@([string]$root,[datetime]$clock))
 }
 function Poll { Sample; Sample }
-function Session-Poll([bool]$running) {
+function Session-Poll([Nullable[bool]]$running) {
     foreach ($sampleNumber in 1..2) {
         $script:clock = $clock.AddSeconds(1)
         $type.GetMethod('SampleSessionAt',$instance).Invoke($tracker,@([string]$root,[datetime]$clock,$running))
     }
 }
+function Saved-Balance { (Get-Content -LiteralPath (Join-Path $history 'bms-sorties.json') -Raw | ConvertFrom-Json).Sources[0].Balance }
 function Rows { $type.GetProperty('Rows',$instance).GetValue($tracker) }
 function Row([int]$n) {
     $matching = @(Rows | Where-Object FlightId -eq "Falcon$n")
@@ -238,24 +239,44 @@ try {
     Unknown 20
     Assert ((Row 20).Grade -ceq 'Excellent') 'Invalidating a torn score dropped the grade.'
 
-    # A missing debrief may never arrive. After an observed simulator exit and
-    # stable files, the next session can establish its own per-sortie changes.
-    $history = Join-Path $scratch 'session-boundary'
-    Start-Tracker
-    Session-Poll $true
-    Append (Record 21)
-    Write-Book 28 441
-    Session-Poll $true
-    Unknown 21
-    Session-Poll $false
-    $script:clock = $clock.AddSeconds(6)
-    Session-Poll $false
-    Session-Poll $true
-    Append (Record 22)
-    Write-Book 29 445
-    Session-Poll $true
-    Score 22 441 445
-    Unknown 21
+    # A permanently missing debrief leaves an unmatched campaign mission. A
+    # confirmed quiet period can recover even when Falcon's process was unreadable.
+    foreach ($unknownProcess in $false,$true) {
+        $history = Join-Path $scratch "session-boundary-$unknownProcess"
+        [IO.File]::WriteAllText($debrief,'')
+        Write-Book 26 412
+        Start-Tracker
+        $running = if ($unknownProcess) { $null } else { $true }
+        Session-Poll $running
+        Append (Record 21)
+        Write-Book 28 441
+        Session-Poll $running
+        Unknown 21
+        Assert ((Saved-Balance) -eq 1) 'Missing campaign debrief did not retain its unmatched mission.'
+        if ($unknownProcess) {
+            foreach ($pair in 1..4) { Session-Poll $null }
+            Assert ((Saved-Balance) -eq 1) 'An unidentified Falcon process was treated as an exit.'
+            Start-Tracker
+            Session-Poll $null
+            Assert ((Saved-Balance) -eq 1) 'Restart cleared the unmatched mission before a safe boundary.'
+            Session-Poll $false
+            Session-Poll $null
+        }
+        # Each pair advances two seconds. An unknown observation interrupts the
+        # absence interval, so four fresh absent samples still cannot clear it.
+        Session-Poll $false
+        Session-Poll $false
+        Assert ((Saved-Balance) -eq 1) 'A short or interrupted absence cleared the unmatched mission.'
+        Session-Poll $false
+        Assert ((Saved-Balance) -eq 0) 'Five seconds of confirmed absence and stable files did not reset the baseline.'
+        Session-Poll $true
+        Append (Record 22)
+        Write-Book 29 445
+        Session-Poll $true
+        Score 22 441 445
+        Unknown 21
+        Assert ($tracker.Status -notmatch 'Last gap') 'A recovered source still reports a gap after a verified sortie.'
+    }
 
     # The application sampler runs with no dashboard or simulator process. A manual
     # analysis goes through the same sampler and is safe to repeat.

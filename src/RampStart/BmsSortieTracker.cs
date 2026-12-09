@@ -90,7 +90,6 @@ namespace RampStart
         private long debriefLength;
         private DateTime debriefWrite, lastDebriefScan;
         private int baselineHeaders;
-        private bool sawGame;
         private DateTime? quietWhileClosed;
 
         public BmsSortieTracker(string dataDirectory)
@@ -163,13 +162,13 @@ namespace RampStart
             if (status != value) { status = value; revision++; }
         }
 
-        public void Poll(string falconRoot) => Sample(falconRoot, DateTime.UtcNow, false, SelectedGameRunning);
-        public void Analyze(string falconRoot) => Sample(falconRoot, DateTime.UtcNow, true, SelectedGameRunning);
+        public void Poll(string falconRoot) => Sample(falconRoot, DateTime.UtcNow, false, AnyFalconRunning);
+        public void Analyze(string falconRoot) => Sample(falconRoot, DateTime.UtcNow, true, AnyFalconRunning);
 
         internal void PollAt(string falconRoot, DateTime now) => Sample(falconRoot, now, false, null);
-        internal void SampleSessionAt(string falconRoot, DateTime now, bool running) => Sample(falconRoot, now, false, root => running);
+        internal void SampleSessionAt(string falconRoot, DateTime now, bool? running) => Sample(falconRoot, now, false, () => running);
 
-        private void Sample(string falconRoot, DateTime now, bool force, Func<string, bool?> gameRunning)
+        private void Sample(string falconRoot, DateTime now, bool force, Func<bool?> gameRunning)
         {
             lock (polling)
             {
@@ -207,7 +206,6 @@ namespace RampStart
                     candidate = null;
                     debriefReady = false;
                     baselineHeaders = 0;
-                    sawGame = false;
                     quietWhileClosed = null;
                 }
                 lastPoll = now;
@@ -246,7 +244,7 @@ namespace RampStart
 
                 // Most polls need only the two files. A confirmed game boundary allows recovery
                 // from a permanently missing logbook update or debrief.
-                bool? running = source.HasUnmatchedUpdates ? gameRunning?.Invoke(root) : null;
+                bool? running = source.HasUnmatchedUpdates ? gameRunning?.Invoke() : null;
                 lock (gate)
                 {
                     bool interrupted = (previous != null && now - lastScoreRead > PairingWindow) ||
@@ -317,36 +315,36 @@ namespace RampStart
         private static bool Same(string x, string y) => string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
         private static bool InputError(Exception ex) => ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException;
 
-        private static bool? SelectedGameRunning(string root)
+        private static bool? AnyFalconRunning()
         {
             try
             {
                 var games = Process.GetProcessesByName("Falcon BMS");
-                if (games.Length == 0) return false;
-                try {
-                    foreach (var game in games)
-                        if (game.MainModule?.FileName?.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true)
-                            return true;
-                }
+                try { return games.Length > 0; }
                 finally { foreach (var game in games) game.Dispose(); }
             }
-            catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception || ex is UnauthorizedAccessException) { }
-            return null; // Another installation or an unreadable process cannot establish a boundary.
+            catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception ||
+                ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is NotSupportedException) { }
+            return null;
         }
 
         private void CheckSessionBoundary(bool? running, bool stable, DateTime now)
         {
-            bool quiet = quietWhileClosed.HasValue && now - quietWhileClosed.Value >= TimeSpan.FromSeconds(5);
-            if (source.HasUnmatchedUpdates && stable && quiet && (running == true || (running == false && sawGame))) {
-                EndPending("Started a new baseline after a Falcon BMS session boundary.");
-                source.Balance = 0;
-                source.ScoreChangedWithoutMission = false;
-                dirty = true;
+            if (!source.HasUnmatchedUpdates || running != false || !stable) {
+                quietWhileClosed = null;
+                return;
             }
-            if (!source.HasUnmatchedUpdates) { sawGame = false; quietWhileClosed = null; return; }
-            if (running == true) sawGame = true;
-            if (running == false && stable) quietWhileClosed = quietWhileClosed ?? now;
-            else quietWhileClosed = null;
+            quietWhileClosed = quietWhileClosed ?? now;
+            if (now - quietWhileClosed.Value < TimeSpan.FromSeconds(5)) return;
+            // Both files have settled and no Falcon process can still contribute to this
+            // group. Keep the individual row notes when closing the incomplete session.
+            pending = null;
+            source.Balance = 0;
+            source.ScoreChangedWithoutMission = false;
+            source.LastMeasuredId = null;
+            quietWhileClosed = null;
+            SetGap(null);
+            dirty = true;
         }
 
         private List<BmsSortieRow> NewDebriefs(BmsDebriefRecord[] records, out bool rotated, out bool oldTail)
@@ -420,6 +418,7 @@ namespace RampStart
                 row.Delta = (long)pending.After - pending.Before;
                 row.Note = null;
                 source.LastMeasuredId = row.Id; source.MeasuredTicks = now.Ticks;
+                SetGap(null);
                 dirty = true; revision++;
                 pending = null;
             }
